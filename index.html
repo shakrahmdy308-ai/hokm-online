@@ -343,7 +343,7 @@ function startOffline() {
   if (!checkAndDeductBet(currentBet)) return;
   isOffline = true; mySeat = 0; maxPlayers = 2; lastTableCount = 0;
   let deck = generateDeck();
-  offState = { hokm: '', turn: 0, leadSeat: 0, hands: [deck.slice(0,13), deck.slice(13,26)], table: {}, tricks:, bet: currentBet };
+    offState = { hokm: '', turn: 0, leadSeat: 0, hands: [deck.slice(0,13), deck.slice(13,26)], table: {}, tricks: Array(2).fill(0), bet: currentBet };
   document.getElementById('lobby').style.display = 'none';
   playDealAnimation(() => {
     document.getElementById('gameTable').style.display = 'flex';
