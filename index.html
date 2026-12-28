@@ -160,3 +160,62 @@
     <button class="btn btn-sm" onclick="closeShop()">بستن</button>
   </div>
 </div>
+<script>
+const DB_URL = "https://firebaseio.com";
+let roomId = null, mySeat = 0, maxPlayers = 2, isOffline = false;
+let offState = null, lastTableCount = 0, currentBet = 100;
+
+if (!localStorage.getItem('hokm_init_v7')) {
+  localStorage.setItem('hokm_gems', '300');
+  localStorage.setItem('hokm_coins', '100');
+  localStorage.setItem('hokm_wins', '0');
+  localStorage.setItem('hokm_init_v7', '1');
+}
+let myCoins = parseInt(localStorage.getItem('hokm_coins') || '100');
+let myGems = parseInt(localStorage.getItem('hokm_gems') || '300');
+let myWins = parseInt(localStorage.getItem('hokm_wins') || '0');
+
+const RANKS = [
+  { wins: 10, html: '🥉' }, { wins: 20, html: '🥈' }, { wins: 30, html: '🥇' },
+  { wins: 40, html: '👑' }, { wins: 50, html: '🤍💎' }, { wins: 60, html: '💎' },
+  { wins: 70, html: '❤️💎' }, { wins: 80, html: '🖤💎' },
+  { wins: 90, html: '<span class="rk-fire">🔥💎</span>' },
+  { wins: 100, html: '<span class="rk-fire">👑🔥💎</span>' },
+  { wins: 150, html: '<span class="rk-sparkle">🖤👑✨</span>' },
+  { wins: 250, html: '<span class="rk-sparkle">🤍👑✨</span>' },
+  { wins: 500, html: '<span class="rk-sparkle">🌓👑✨</span>' }
+];
+
+function getCurrentRankHTML(w) {
+  let h = '🎖️';
+  for (let r of RANKS) { if (w >= r.wins) h = r.html; }
+  return h;
+}
+
+function updateWalletUI() {
+  document.getElementById('coinCount').innerText = myCoins;
+  document.getElementById('gemCount').innerText = myGems;
+  document.getElementById('winCount').innerText = myWins;
+  document.getElementById('rankIcon').innerHTML = getCurrentRankHTML(myWins);
+}
+updateWalletUI();
+
+function recordWin() {
+  let oldH = getCurrentRankHTML(myWins);
+  myWins += 1;
+  localStorage.setItem('hokm_wins', myWins);
+  updateWalletUI();
+  let newH = getCurrentRankHTML(myWins);
+  if (newH !== oldH) { alert("🎊 نشان رتبه جدید باز شد!"); openRanks(); }
+}
+
+function openRanks() {
+  let html = '';
+  for (let r of RANKS) {
+    let unlocked = myWins >= r.wins ? 'unlocked' : '';
+    html += `<div class="rank-cell ${unlocked}"><div style="font-size:18px;">${r.html}</div><div style="margin-top:3px;color:#fbc02d;">${r.wins} 🏆</div></div>`;
+  }
+  document.getElementById('rankGrid').innerHTML = html;
+  document.getElementById('rankModal').style.display = 'flex';
+}
+ 
