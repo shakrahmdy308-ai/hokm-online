@@ -63,3 +63,87 @@ input,select{padding:10px;border-radius:12px;border:1.5px solid #d4af37;width:90
 .rk-sparkle{display:inline-block;animation:sparkleAnim 1s infinite}
 </style>
 </head>
+<body id="mainBody">
+<div class="header">
+  <button class="btn-shop" onclick="openShop()">🛒 فروشگاه</button>
+  <div class="wallet">
+    <div class="pill pill-gem"><span id="gemCount">300</span> 💎</div>
+    <div class="pill" onclick="openRanks()">( <span id="winCount">0</span> ) <span id="rankIcon">🥉</span></div>
+  </div>
+</div>
+
+<div class="ad-banner" id="ad-top">📢 فضای تبلیغات شما (کد بنر تبلیغاتی برای کسب درآمد اینجا قرار می‌گیرد)</div>
+<div class="deal-overlay" id="dealOverlay"><div class="deal-deck"></div><div style="margin-top:15px;font-weight:bold;color:#ffd700">در حال تقسیم کارت‌ها...</div></div>
+
+<div class="box" id="lobby">
+  <div style="font-size:14px;color:#ffd700;margin-bottom:8px;font-weight:bold">مقدار شرط میز آنلاین (الماسی):</div>
+  <div class="bet-group">
+    <button class="bet-btn active" onclick="selectBet(100,this)">100 💎</button>
+    <button class="bet-btn" onclick="selectBet(250,this)">250 💎</button>
+    <button class="bet-btn" onclick="selectBet(500,this)">500 💎</button>
+    <button class="bet-btn" onclick="selectBet(1000,this)">1000 💎</button>
+  </div>
+  <button class="btn btn-purple" onclick="startOffline()">🤖 بازی آفلاین (رایگان با ربات)</button>
+  <button class="btn btn-green" onclick="createRoom(2)">👥 ساخت میز آنلاین ۲ نفره</button>
+  <button class="btn btn-orange" onclick="createRoom(4)">👥 ساخت میز آنلاین ۴ نفره</button>
+  <div style="margin:10px 0;color:#ffd700;font-size:14px">── 👑 ──</div>
+  <input type="number" id="joinCodeInput" placeholder="کد ۴ رقمی میز آنلاین"><br>
+  <button class="btn btn-blue" onclick="joinRoom()">⚡ ورود به میز دوستان</button>
+</div>
+
+<div class="vip-table" id="gameTable" style="display:none">
+  <div class="seat-box">
+    <div class="avatar"><span class="crown-top" id="topCrown" style="display:none">👑</span>👤</div>
+    <div class="name-plate"><div id="topName">حریف بالا</div><b style="color:#ffd700" id="oppTricks">0</b></div>
+  </div>
+
+  <div class="side-seats" id="sideSeats" style="display:none">
+    <div class="seat-box"><div class="avatar">👤</div><div class="name-plate">بازیکن چپ<br><b style="color:#ffd700">0</b></div></div>
+    <div class="seat-box"><div class="avatar">👤</div><div class="name-plate">بازیکن راست<br><b style="color:#ffd700">0</b></div></div>
+  </div>
+
+  <div style="text-align:center;font-size:11px;background:rgba(0,0,0,.5);padding:3px 10px;border-radius:12px;margin:0 auto;border:1px solid #d4af37">
+    میز: <b id="roomDisplay" style="color:#ffd700">---</b> | حکم: <b id="hokmDisplay" style="font-size:14px">نامشخص</b> | <span id="turnInfo" style="color:#81c784">نوبت شما</span>
+  </div>
+
+  <div class="box" id="hokmBox" style="display:none;padding:10px">
+    <div style="margin-bottom:6px;font-size:13px;color:#ffd700">رنگ (حکم) را انتخاب کنید:</div>
+    <button class="btn btn-sm" onclick="setHokm('♠️')">♠️ پیک</button>
+    <button class="btn btn-sm" style="color:#c62828" onclick="setHokm('♥️')">♥️ دل</button>
+    <button class="btn btn-sm" style="color:#c62828" onclick="setHokm('♦️')">♦️ خشت</button>
+    <button class="btn btn-sm" onclick="setHokm('♣️')">♣️ گشنیز</button>
+  </div>
+
+  <div class="center-area" id="centerArea"></div>
+
+  <div>
+    <div class="fan-hand" id="playerHand" dir="ltr"></div>
+    <div class="seat-box" style="margin-top:-10px">
+      <div class="avatar"><span class="crown-top" id="myCrown" style="display:none">👑</span>👤</div>
+      <div class="name-plate">شما<br><b style="color:#ffd700" id="myTricks">0</b> ⭐</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rankModal"><div class="box"><h3>🏆 نشان‌های رتبه</h3><div class="rank-grid" id="rankGrid"></div><button class="btn btn-sm" onclick="document.getElementById('rankModal').style.display='none'">بستن</button></div></div>
+
+<div class="modal" id="shopModal">
+  <div class="box">
+    <h3>🛒 فروشگاه بین‌المللی الماس</h3>
+    <select id="currencySelect" onchange="renderShopPackages()">
+      <option value="AUTO">🌍 نمایش قیمت به واحد پول کشور شما</option>
+      <option value="USD">🇺🇸 دلار آمریکا (USD)</option><option value="AFN">🇦🇫 افغانی (AFN)</option><option value="IRT">🇮🇷 تومان ایران (IRT)</option>
+      <option value="EUR">🇪🇺 یورو اروپا (EUR)</option><option value="GBP">🇬🇧 پوند انگلیس (GBP)</option><option value="TRY">🇹🇷 لیر ترکیه (TRY)</option>
+      <option value="AED">🇦🇪 درهم امارات (AED)</option><option value="PKR">🇵🇰 روپیه پاکستان (PKR)</option><option value="TJS">🇹🇯 سامانی تاجیکستان (TJS)</option>
+    </select>
+    <div id="packagesList"></div>
+    <div class="usdt-box">
+      <div style="color:#81c784;font-weight:bold;margin-bottom:3px">آدرس پرداخت تتر (USDT - شبکه TRC20):</div>
+      <div style="color:#fff;font-family:monospace">TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7</div>
+      <button class="btn btn-sm btn-green" style="margin-top:5px" onclick="copyUSDT()">📋 کپی آدرس تتر</button>
+    </div>
+    <input type="text" id="promoCode" placeholder="کد شارژ الماس را وارد کنید"><br>
+    <button class="btn btn-sm btn-green" onclick="redeemCode()">ثبت کد شارژ</button>
+    <button class="btn btn-sm" onclick="closeShop()">بستن</button>
+  </div>
+</div>
