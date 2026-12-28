@@ -223,4 +223,142 @@ function renderFanHand(hand){
     return renderCard(c,true,i,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
   }).join('');
 }
- 
+ function renderCenterTable(tbl,hokm,mode,labels){
+  let arr=[];for(let s=0;s<mode;s++)if(tbl&&tbl[s])arr.push({seat:s,card:tbl[s],label:labels[s]});
+  if(arr.length>lastTableCount){let nw=arr[arr.length-1];if(nw&&nw.card.v==='A')triggerShake();}
+  lastTableCount=arr.length;let hasH=arr.some(i=>i.card.s===hokm),html='';
+  for(let i of arr){
+    let c=i.card,isA=c.v==='A',isH=c.s===hokm,isB=hasH&&!isH,ex=isA?' ace-boss':'',st='';
+    if(isH){ex+=' hokm-fire';st=`style="--fp:${power[c.v]}"`;}else if(isB)ex+=' burned-card';
+    let deg=i.seat%2===0?-8:8;
+    html+=renderCard(c,false,0,i.label,ex,st,`transform:rotate(${deg}deg)`);
+  }
+  document.getElementById('centerArea').innerHTML=html;
+}
+
+function startOffline(){
+  isOffline=true;mySeat=0;maxPlayers=2;lastTableCount=0;let deck=generateDeck();
+  offState={hokm:'',turn:0,leadSeat:0,hands:[deck.slice(0,13),deck.slice(13,26)],table:{},tricks:Array(2).fill(0)};
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('sideSeats').style.display='none';
+  document.getElementById('topName').innerText='حریف بالا (ربات)';
+  playDealAnimation(()=>{
+    document.getElementById('gameTable').style.display='flex';
+    document.getElementById('roomDisplay').innerText='آفلاین (رایگان)';
+    document.getElementById('hokmBox').style.display='block';
+    document.getElementById('myCrown').style.display='block';
+    document.getElementById('turnInfo').innerText='رنگ (حکم) را انتخاب کنید!';
+    renderOffline();
+  });
+}
+
+function renderOffline(){
+  document.getElementById('hokmDisplay').innerText=offState.hokm||'نامشخص';
+  document.getElementById('myTricks').innerText=offState.tricks[0];
+  document.getElementById('oppTricks').innerText=offState.tricks[1];
+  renderCenterTable(offState.table,offState.hokm,2,['شما','ربات']);
+  document.getElementById('playerHand').innerHTML=renderFanHand(offState.hands[0]);
+}
+
+function botTurn(){
+  if(!isOffline||offState.turn!==1)return;let bh=offState.hands[1],lc=offState.table[0],pi=0;
+  if(lc){let sm=bh.findIndex(c=>c.s===lc.s);if(sm!==-1)pi=sm;else{let hk=bh.findIndex(c=>c.s===offState.hokm);if(hk!==-1)pi=hk;}}
+  offState.table[1]=bh.splice(pi,1)[0];renderOffline();
+  if(offState.table[0]&&offState.table[1]){
+    let win=decideWinner(offState.table,offState.table[offState.leadSeat].s,offState.hokm,2);
+    offState.tricks[win]+=1;offState.turn=-1;
+    setTimeout(()=>{
+      offState.table={};offState.turn=win;offState.leadSeat=win;lastTableCount=0;renderOffline();
+      if(offState.tricks[0]>=7||offState.tricks[1]>=7){
+        if(offState.tricks[0]>=7){recordWin();alert('🎉 برنده شدید! یک برد به رتبه شما اضافه شد!');}
+        else alert('باختید!');location.reload();return;
+      }
+      document.getElementById('turnInfo').innerText=win===0?'🟢 نوبت شماست!':'🤖 نوبت ربات...';
+      if(win===1)setTimeout(botTurn,850);
+    },1200);
+  }else{offState.turn=0;document.getElementById('turnInfo').innerText='🟢 نوبت شماست!';}
+}
+
+async function createRoom(m){
+  if(!checkAndDeductBet(currentBet))return;isOffline=false;maxPlayers=m;lastTableCount=0;
+  roomId=Math.floor(1000+Math.random()*9000).toString();mySeat=0;
+  let deck=generateDeck(),hands=[deck.slice(0,13),deck.slice(13,26),deck.slice(26,39),deck.slice(39,52)];
+  let rd={mode:m,bet:currentBet,joined:1,status:'waiting',hokm:'',turn:0,leadSeat:0,hands:hands,table:{},tricks:Array(2).fill(0)};
+  await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PUT',body:JSON.stringify(rd)});startOnlineUI(m);
+}
+
+async function joinRoom(){
+  isOffline=false;lastTableCount=0;let code=document.getElementById('joinCodeInput').value.trim();if(!code)return alert('کد میز را وارد کنید');
+  let res=await fetch(`${DB_URL}/rooms/${code}.json`),data=await res.json();if(!data)return alert('میزی پیدا نشد!');
+  if(data.joined>=data.mode)return alert('ظرفیت تکمیل است!');let rb=data.bet||100;if(!checkAndDeductBet(rb))return;
+  roomId=code;maxPlayers=data.mode;mySeat=data.joined;currentBet=rb;let nj=data.joined+1,ns=nj===data.mode?'selecting_hokm':'waiting';
+  await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PATCH',body:JSON.stringify({joined:nj,status:ns})});startOnlineUI(data.mode);
+}
+
+function startOnlineUI(m){
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('sideSeats').style.display=m===4?'flex':'none';
+  document.getElementById('topName').innerText=m===4?'یار روبرو':'حریف بالا';
+  if(mySeat===0)document.getElementById('myCrown').style.display='block';else document.getElementById('topCrown').style.display='block';
+  playDealAnimation(()=>{document.getElementById('gameTable').style.display='flex';document.getElementById('roomDisplay').innerText=roomId;setInterval(syncGame,1400);});
+}
+
+async function setHokm(s){
+  document.getElementById('hokmBox').style.display='none';
+  if(isOffline){offState.hokm=s;document.getElementById('turnInfo').innerText='🟢 نوبت شماست!';renderOffline();return;}
+  await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PATCH',body:JSON.stringify({hokm:s,status:'playing'})});
+}
+
+async function syncGame(){
+  if(isOffline||!roomId)return;let res=await fetch(`${DB_URL}/rooms/${roomId}.json`),data=await res.json();if(!data)return;
+  document.getElementById('hokmDisplay').innerText=data.hokm||'نامشخص';let mt=mySeat%2,ot=(mt+1)%2;
+  document.getElementById('myTricks').innerText=data.tricks[mt];document.getElementById('oppTricks').innerText=data.tricks[ot];
+  if(data.tricks[mt]>=7||data.tricks[ot]>=7){
+    let pr=(data.bet||100)*2;if(data.tricks[mt]>=7){changeGems(pr);recordWin();alert(`🎉 برنده شدید و +${pr} الماس گرفتید!`);}else alert('تیم حریف برنده شد!');
+    location.reload();return;
+  }
+  if(data.status==='waiting')document.getElementById('turnInfo').innerText=`کد ${roomId} را بفرستید (${data.joined} از ${data.mode} نفر)`;
+  else if(data.status==='selecting_hokm'){
+    if(mySeat===0){document.getElementById('hokmBox').style.display='block';document.getElementById('turnInfo').innerText='رنگ را انتخاب کنید!';}
+    else document.getElementById('turnInfo').innerText='حاکم در حال انتخاب رنگ است...';
+  }else if(data.status==='playing')document.getElementById('turnInfo').innerText=data.turn===mySeat?'🟢 نوبت شماست!':`⏳ نوبت نفر ${data.turn+1}`;
+  renderCenterTable(data.table,data.hokm,data.mode,['نفر ۱','نفر ۲','نفر ۳','نفر ۴']);
+  let mh=(data.hands&&data.hands[mySeat])||[];document.getElementById('playerHand').innerHTML=renderFanHand(mh);
+}
+
+async function playCard(idx){
+  if(isOffline){
+    if(!offState.hokm)return alert('اول رنگ را انتخاب کنید!');if(offState.turn!==0)return;
+    let h=sortHand(offState.hands[0]),c=h[idx],lc=offState.table[1];
+    if(lc&&h.some(x=>x.s===lc.s)&&c.s!==lc.s)return alert(`باید خال ${lc.s} بازی کنید!`);
+    offState.table[0]=h.splice(idx,1)[0];renderOffline();
+    if(offState.table[0]&&offState.table[1]){
+      let win=decideWinner(offState.table,offState.table[offState.leadSeat].s,offState.hokm,2);offState.tricks[win]+=1;offState.turn=-1;
+      setTimeout(()=>{
+        offState.table={};offState.turn=win;offState.leadSeat=win;lastTableCount=0;renderOffline();
+        if(offState.tricks[0]>=7||offState.tricks[1]>=7){
+          if(offState.tricks[0]>=7){recordWin();alert('🎉 برنده شدید! یک برد به رتبه شما اضافه شد!');}else alert('باختید!');
+          location.reload();return;
+        }
+        document.getElementById('turnInfo').innerText=win===0?'🟢 نوبت شماست!':'🤖 نوبت ربات...';if(win===1)setTimeout(botTurn,850);
+      },1200);
+    }else{offState.turn=1;document.getElementById('turnInfo').innerText='🤖 نوبت ربات...';setTimeout(botTurn,800);}return;
+  }
+  let res=await fetch(`${DB_URL}/rooms/${roomId}.json`),data=await res.json();if(data.status!=='playing'||data.turn!==mySeat)return alert('نوبت شما نیست!');
+  let h=sortHand(data.hands[mySeat]),c=h[idx],tbl=data.table||{},pc=Object.keys(tbl).length,ls=pc===0?mySeat:data.leadSeat;
+  if(pc>0&&tbl[ls]){let lsuit=tbl[ls].s;if(h.some(x=>x.s===lsuit)&&c.s!==lsuit)return alert(`باید خال ${lsuit} بازی کنید!`);}
+  h.splice(idx,1);tbl[mySeat]=c;let nt=(mySeat+1)%data.mode;
+  if(Object.keys(tbl).length===data.mode){
+    let ws=decideWinner(tbl,tbl[ls].s,data.hokm,data.mode),tr=data.tricks;tr[ws%2]+=1;
+    await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PATCH',body:JSON.stringify({[`hands/${mySeat}`]:h,table:tbl,tricks:tr,turn:-1,leadSeat:ls})});
+    setTimeout(async()=>{await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PATCH',body:JSON.stringify({table:{},turn:ws,leadSeat:ws})});},1600);
+  }else await fetch(`${DB_URL}/rooms/${roomId}.json`,{method:'PATCH',body:JSON.stringify({[`hands/${mySeat}`]:h,table:tbl,turn:nt,leadSeat:ls})});
+}
+
+function decideWinner(tbl,ls,hk,m){let bs=0,bsc=-1;for(let s=0;s<m;s++){let c=tbl[s],sc=(c.s===hk?100:(c.s===ls?50:0))+power[c.v];if(sc>bsc){bsc=sc;bs=s;}}return bs;}
+function openShop(){renderShopPackages();document.getElementById('shopModal').style.display='flex';}
+function closeShop(){document.getElementById('shopModal').style.display='none';}
+function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
+</script>
+</body>
+</html>
