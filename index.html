@@ -122,3 +122,41 @@
   <div class="center-cards" id="centerArea"></div>
   <div class="hand" id="playerHand"></div>
 </div>
+<div class="modal" id="rankModal">
+  <div class="box" style="max-width:430px;">
+    <h3>🏆 نشان‌های رتبه</h3>
+    <div class="rank-grid" id="rankGrid"></div>
+    <button class="btn btn-sm" onclick="document.getElementById('rankModal').style.display='none'">بستن</button>
+  </div>
+</div>
+
+<div class="modal" id="shopModal">
+  <div class="box" style="max-width:430px;">
+    <h3>🛒 فروشگاه بین‌المللی الماس</h3>
+    <div style="background:rgba(0,229,255,0.15); padding:7px; border-radius:10px; margin-bottom:7px;">
+      <div style="font-size:12px;">تبدیل الماس به سکه بازی (هر ۱۰۰ 💎 = ۲۰۰ 🪙)</div>
+      <button class="btn btn-sm btn-blue" style="margin-top:4px;" onclick="convertGems()">تبدیل ۱۰۰ الماس به ۲۰۰ سکه</button>
+    </div>
+    <select id="currencySelect" onchange="renderShopPackages()">
+      <option value="AUTO">🌍 نمایش قیمت به واحد پول کشور شما</option>
+      <option value="USD">🇺🇸 دلار آمریکا (USD)</option>
+      <option value="AFN">🇦🇫 افغانی (AFN)</option>
+      <option value="IRT">🇮🇷 تومان ایران (IRT)</option>
+      <option value="EUR">🇪🇺 یورو اروپا (EUR)</option>
+      <option value="GBP">🇬🇧 پوند انگلیس (GBP)</option>
+      <option value="TRY">🇹🇷 لیر ترکیه (TRY)</option>
+      <option value="AED">🇦🇪 درهم امارات (AED)</option>
+      <option value="PKR">🇵🇰 روپیه پاکستان (PKR)</option>
+      <option value="TJS">🇹🇯 سامانی تاجیکستان (TJS)</option>
+    </select>
+    <div id="packagesList"></div>
+    <div class="usdt-box">
+      <div style="color:#81c784; font-weight:bold; margin-bottom:3px;">آدرس پرداخت تتر (USDT - شبکه TRC20):</div>
+      <div style="color:#fff; font-family:monospace;">TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7</div>
+      <button class="btn btn-sm btn-green" style="margin-top:5px;" onclick="copyUSDT()">📋 کپی آدرس تتر</button>
+    </div>
+    <input type="text" id="promoCode" placeholder="کد شارژ الماس را وارد کنید"><br>
+    <button class="btn btn-sm btn-green" onclick="redeemCode()">ثبت کد شارژ</button>
+    <button class="btn btn-sm" onclick="closeShop()">بستن</button>
+  </div>
+</div>
