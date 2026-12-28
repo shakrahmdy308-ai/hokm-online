@@ -403,7 +403,8 @@ const SUIT_CODE = {'♠️':'S','♥️':'H','♦️':'D','♣️':'C'};
 const SUIT_ORDER = ['♦️','♣️','♥️','♠️'];
 
 sortHand = function(arr){
-  return [...arr].sort((a,b)=>a.s===b.s ? power[a.v]-power[b.v] : SUIT_ORDER.indexOf(a.s)-SUIT_ORDER.indexOf(b.s));
+  arr.sort((a,b)=>a.s===b.s ? power[a.v]-power[b.v] : SUIT_ORDER.indexOf(a.s)-SUIT_ORDER.indexOf(b.s));
+  return arr;
 };
 
 renderCard = function(c,cl,i,lb,ex,st,fan){
@@ -412,16 +413,16 @@ renderCard = function(c,cl,i,lb,ex,st,fan){
   let base = "https://deckofcardsapi.com";
   let imgUrl = base + "/static/img/" + vCode + sCode + ".png";
   let tag = lb ? `<span class="tag">${lb}</span>` : '';
-  let styleAttr = fan ? `style="${fan};padding:0;overflow:hidden;background:#fff"` : `style="padding:0;overflow:hidden;background:#fff"`;
+  let styleAttr = fan ? `style="${fan};padding:0;overflow:hidden;background:transparent"` : `style="padding:0;overflow:hidden;background:transparent"`;
   return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}<img src="${imgUrl}" style="width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;border-radius:7px"></div>`;
 };
 
 renderFanHand = function(hand){
-  let s = sortHand(hand), t = s.length;
-  return s.map((c,i)=>{
-    let origIdx = hand.indexOf(c);
+  sortHand(hand);
+  let t = hand.length;
+  return hand.map((c,i)=>{
     let m = (t-1)/2, deg = (i-m)*2.8, y = Math.abs(i-m)*1.8;
-    return renderCard(c,true,origIdx,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
+    return renderCard(c,true,i,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
   }).join('');
 };
 </script>
