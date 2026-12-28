@@ -148,5 +148,79 @@ input,select{padding:9px;border-radius:8px;border:1px solid #d4af37;width:88%;ma
     <button class="btn btn-sm" onclick="closeShop()">بستن</button>
   </div>
 </div>
+<script>
+const DB_HOST="hokm-online-87800-default-rtdb";
+const DB_URL="https://"+DB_HOST+".firebaseio.com";
+let roomId=null,mySeat=0,maxPlayers=2,isOffline=false,offState=null,lastTableCount=0,currentBet=100;
 
+if(!localStorage.getItem('hokm_vip_v1')){
+  localStorage.setItem('hokm_gems','300');
+  localStorage.setItem('hokm_wins','0');
+  localStorage.setItem('hokm_vip_v1','1');
+}
+let myGems=parseInt(localStorage.getItem('hokm_gems')||'300');
+let myWins=parseInt(localStorage.getItem('hokm_wins')||'0');
+
+const RANKS=[
+  {wins:10,html:'🥉'},{wins:20,html:'🥈'},{wins:30,html:'🥇'},{wins:40,html:'👑'},
+  {wins:50,html:'🤍💎'},{wins:60,html:'💎'},{wins:70,html:'❤️💎'},{wins:80,html:'🖤💎'},
+  {wins:90,html:'<span class="rk-fire">🔥💎</span>'},{wins:100,html:'<span class="rk-fire">👑🔥💎</span>'},
+  {wins:150,html:'<span class="rk-sparkle">🖤👑✨</span>'},{wins:250,html:'<span class="rk-sparkle">🤍👑✨</span>'},
+  {wins:500,html:'<span class="rk-sparkle">🌓👑✨</span>'}
+];
+
+function getCurrentRankHTML(w){let h='🎖️';for(let r of RANKS){if(w>=r.wins)h=r.html;}return h;}
+function updateWalletUI(){
+  document.getElementById('gemCount').innerText=myGems;
+  document.getElementById('winCount').innerText=myWins;
+  document.getElementById('rankIcon').innerHTML=getCurrentRankHTML(myWins);
+}
+updateWalletUI();
+
+function recordWin(){
+  let o=getCurrentRankHTML(myWins);myWins++;localStorage.setItem('hokm_wins',myWins);updateWalletUI();
+  if(getCurrentRankHTML(myWins)!==o){alert("🎊 نشان رتبه جدید باز شد!");openRanks();}
+}
+function openRanks(){
+  let h='';for(let r of RANKS){h+=`<div class="rank-cell ${myWins>=r.wins?'unlocked':''}"><div style="font-size:18px">${r.html}</div><div style="margin-top:3px;color:#ffd700">${r.wins} 🏆</div></div>`;}
+  document.getElementById('rankGrid').innerHTML=h;document.getElementById('rankModal').style.display='flex';
+}
+function changeGems(n){myGems+=n;localStorage.setItem('hokm_gems',myGems);updateWalletUI();}
+function playDealAnimation(cb){let ov=document.getElementById('dealOverlay');ov.style.display='flex';setTimeout(()=>{ov.style.display='none';if(cb)cb();},900);}
+function copyUSDT(){navigator.clipboard.writeText("TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7");alert("✅ آدرس تتر کپی شد!");}
+function detectUserCurrency(){let tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';if(tz.includes('Kabul'))return'AFN';if(tz.includes('Tehran'))return'IRT';if(tz.includes('London'))return'GBP';if(tz.includes('Europe'))return'EUR';if(tz.includes('Istanbul'))return'TRY';if(tz.includes('Dubai'))return'AED';if(tz.includes('Karachi'))return'PKR';if(tz.includes('Dushanbe'))return'TJS';return'USD';}
+function renderShopPackages(){
+  let s=document.getElementById('currencySelect').value,c=s==='AUTO'?detectUserCurrency():s;
+  const rates={USD:{rate:1,name:'دلار'},AFN:{rate:67,name:'افغانی'},IRT:{rate:80000,name:'تومان'},EUR:{rate:.92,name:'یورو'},GBP:{rate:.79,name:'پوند'},TRY:{rate:35,name:'لیر'},AED:{rate:3.67,name:'درهم'},PKR:{rate:278,name:'روپیه'},TJS:{rate:10.9,name:'سامانی'}};
+  const pkgs=[{gems:'1,000',usdt:3},{gems:'2,500',usdt:6},{gems:'5,000',usdt:10},{gems:'10,000',usdt:15}];
+  let info=rates[c]||rates.USD,html='';
+  for(let p of pkgs){let lv=Math.round(p.usdt*info.rate).toLocaleString(),ls=c==='USD'?`$${p.usdt}`:`${lv} ${info.name}`;html+=`<div class="pkg-item"><span>💎 <b>${p.gems} الماس</b></span><span><b>${p.usdt} تتر</b> (${ls})</span></div>`;}
+  document.getElementById('packagesList').innerHTML=html;
+}
+function selectBet(a,el){currentBet=a;document.querySelectorAll('.bet-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function checkAndDeductBet(b){if(myGems<b){alert(`الماس کافی ندارید! برای این میز آنلاین حداقل ${b} الماس لازم است.`);openShop();return false;}changeGems(-b);return true;}
+
+const suits=['♠️','♥️','♣️','♦️'],values=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],power={'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+function sortHand(arr){return arr.sort((a,b)=>a.s===b.s?power[b.v]-power[a.v]:suits.indexOf(a.s)-suits.indexOf(b.s));}
+function generateDeck(){let d=[];for(let s of suits)for(let v of values)d.push({s,v});return d.sort(()=>Math.random()-.5);}
+function triggerShake(){let b=document.getElementById('mainBody');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
+
+function renderCard(c,cl,i,lb,ex,st,fan){
+  let red=(c.s==='♥️'||c.s==='♦️')?'red':'';
+  let tag=lb?`<span class="tag">${lb}</span>`:'';
+  let art=`<span style="font-size:32px">${c.s}</span>`;
+  if(c.v==='K'||c.v==='Q'||c.v==='J'){
+    let cr=c.v==='K'?'👑':(c.v==='Q'?'👸':'⚔️');
+    art=`<div class="royal-card"><span style="font-size:13px">${cr}</span><span style="font-size:21px;font-family:Georgia,serif">${c.v}</span><span style="font-size:13px">${c.s}</span></div>`;
+  }else if(c.v==='A'){art=`<span style="font-size:40px">${c.s}</span>`;}
+  let styleAttr=fan?`style="${fan}"`:st;
+  return `<div class="card ${red} ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}<div class="c-top"><span class="c-val">${c.v}</span><span class="c-suit">${c.s}</span></div><div class="c-art">${art}</div><div class="c-top c-btm"><span class="c-val">${c.v}</span><span class="c-suit">${c.s}</span></div></div>`;
+}
+function renderFanHand(hand){
+  let s=sortHand(hand),t=s.length;
+  return s.map((c,i)=>{
+    let m=(t-1)/2,deg=(i-m)*3.2,y=Math.abs(i-m)*2.2;
+    return renderCard(c,true,i,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
+  }).join('');
+}
  
