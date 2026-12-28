@@ -614,5 +614,38 @@ renderOffline=function(){
   document.getElementById('playerHand').innerHTML=buildFan(offState.hands[0]);
 };
  </script>
+ <script>
+startOffline = function() {
+  isOffline = true; mySeat = 0; maxPlayers = 2; lastTableCount = 0;
+  let deck = generateDeck();
+  offState = { hokm: '', turn: 0, leadSeat: 0, hands: [deck.slice(0,13), deck.slice(13,26)], table: {}, tricks: Array(2).fill(0), bet: 0 };
+  document.getElementById('lobby').style.display = 'none';
+  playDealAnimation(() => {
+    document.getElementById('gameTable').style.display = 'flex';
+    document.getElementById('roomDisplay').innerText = "آفلاین (رایگان)";
+    document.getElementById('betDisplay').innerText = "رایگان";
+    document.getElementById('hokmBox').style.display = 'block';
+    document.getElementById('turnInfo').innerText = "رنگ (حکم) را انتخاب کنید!";
+    renderOffline();
+  });
+};
+checkAndDeductBet = function(bet) {
+  if (myGems < bet) {
+    alert(`الماس کافی ندارید! برای ورود به این میز آنلاین حداقل ${bet} الماس لازم است.`);
+    openShop(); return false;
+  }
+  changeGems(-bet);
+  return true;
+};
+changeCoins = function(n) {
+  if (!isOffline && n > 0) changeGems(n);
+};
+const origOpenShop = openShop;
+openShop = function() {
+  origOpenShop();
+  let convBox = document.querySelector('#shopModal .box > div');
+  if (convBox) convBox.style.display = 'none';
+};
+ </script>
 </body>
 </html>
