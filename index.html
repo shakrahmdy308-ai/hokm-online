@@ -218,4 +218,80 @@ function openRanks() {
   document.getElementById('rankGrid').innerHTML = html;
   document.getElementById('rankModal').style.display = 'flex';
 }
+ function changeCoins(n) { myCoins += n; localStorage.setItem('hokm_coins', myCoins); updateWalletUI(); }
+function changeGems(n) { myGems += n; localStorage.setItem('hokm_gems', myGems); updateWalletUI(); }
+
+function playDealAnimation(callback) {
+  let ov = document.getElementById('dealOverlay');
+  let dk = document.getElementById('dealDeck');
+  ov.style.display = 'flex';
+  let step = 0;
+  let timer = setInterval(() => {
+    let fly = document.createElement('div');
+    fly.className = step % 2 === 0 ? 'fly-card-down' : 'fly-card-up';
+    dk.appendChild(fly);
+    setTimeout(() => fly.remove(), 450);
+    step++;
+    if (step >= 8) {
+      clearInterval(timer);
+      setTimeout(() => { ov.style.display = 'none'; if (callback) callback(); }, 400);
+    }
+  }, 150);
+}
+
+function copyUSDT() {
+  navigator.clipboard.writeText("TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7");
+  alert("✅ آدرس کیف پول تتر (TRC20) کپی شد!");
+}
+
+function detectUserCurrency() {
+  let tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  if (tz.includes('Kabul')) return 'AFN';
+  if (tz.includes('Tehran')) return 'IRT';
+  if (tz.includes('Europe/London')) return 'GBP';
+  if (tz.includes('Europe/')) return 'EUR';
+  if (tz.includes('Istanbul')) return 'TRY';
+  if (tz.includes('Dubai')) return 'AED';
+  if (tz.includes('Karachi')) return 'PKR';
+  if (tz.includes('Dushanbe')) return 'TJS';
+  return 'USD';
+}
+
+function renderShopPackages() {
+  let sel = document.getElementById('currencySelect').value;
+  let curr = sel === 'AUTO' ? detectUserCurrency() : sel;
+  const rates = {
+    USD: { rate: 1, name: 'دلار' }, AFN: { rate: 67, name: 'افغانی' }, IRT: { rate: 80000, name: 'تومان' },
+    EUR: { rate: 0.92, name: 'یورو' }, GBP: { rate: 0.79, name: 'پوند' }, TRY: { rate: 35, name: 'لیر' },
+    AED: { rate: 3.67, name: 'درهم' }, PKR: { rate: 278, name: 'روپیه' }, TJS: { rate: 10.9, name: 'سامانی' }
+  };
+  const pkgs = [
+    { gems: '1,000', usdt: 3 }, { gems: '2,500', usdt: 6 },
+    { gems: '5,000', usdt: 10 }, { gems: '10,000', usdt: 15 }
+  ];
+  let info = rates[curr] || rates.USD;
+  let html = '';
+  for (let p of pkgs) {
+    let localVal = Math.round(p.usdt * info.rate).toLocaleString();
+    let localStr = curr === 'USD' ? `$${p.usdt}` : `${localVal} ${info.name}`;
+    html += `<div class="pkg-item"><span>💎 <b>${p.gems} الماس</b></span><span><b>${p.usdt} تتر</b> (${localStr})</span></div>`;
+  }
+  document.getElementById('packagesList').innerHTML = html;
+}
+
+function selectBet(amount, el) {
+  currentBet = amount;
+  document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function checkAndDeductBet(bet) {
+  if (myCoins < bet) {
+    alert(`سکه کافی ندارید! حداقل ${bet} سکه لازم است.`);
+    openShop(); return false;
+  }
+  changeCoins(-bet);
+  return true;
+}
+
  
