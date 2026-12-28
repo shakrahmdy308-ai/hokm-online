@@ -293,5 +293,73 @@ function checkAndDeductBet(bet) {
   changeCoins(-bet);
   return true;
 }
+function renderOppBacks(count) {
+  let html = '';
+  for (let i = 0; i < count; i++) html += `<div class="card-back-wolf"></div>`;
+  document.getElementById('oppHandArea').innerHTML = html;
+}
 
+const suits = ['♠️', '♥️', '♦️', '♣️'];
+const values = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const power = {'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+
+function generateDeck() {
+  let d = [];
+  for (let s of suits) for (let v of values) d.push({s, v});
+  return d.sort(() => Math.random() - 0.5);
+}
+
+function triggerShake() {
+  let b = document.getElementById('mainBody');
+  b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+}
+
+function renderCenterTable(tblObj, hokm, mode, labels) {
+  let cardsArr = [];
+  for (let s = 0; s < mode; s++) {
+    if (tblObj && tblObj[s]) cardsArr.push({ seat: s, card: tblObj[s], label: labels[s] });
+  }
+  if (cardsArr.length > lastTableCount) {
+    let newest = cardsArr[cardsArr.length - 1];
+    if (newest && newest.card.v === 'A') triggerShake();
+  }
+  lastTableCount = cardsArr.length;
+
+  let hasHokm = cardsArr.some(item => item.card.s === hokm);
+  let html = '';
+  for (let item of cardsArr) {
+    let c = item.card, isAce = c.v === 'A', isHokm = c.s === hokm, isBurned = hasHokm && !isHokm;
+    let extra = isAce ? ' ace-boss' : '';
+    let style = '';
+    if (isHokm) { extra += ' hokm-fire'; style = `style="--fp:${power[c.v]};"`; }
+    else if (isBurned) { extra += ' burned-card'; }
+    html += renderCard(c, false, 0, item.label, extra, style);
+  }
+  document.getElementById('centerArea').innerHTML = html;
+}
+
+function startOffline() {
+  if (!checkAndDeductBet(currentBet)) return;
+  isOffline = true; mySeat = 0; maxPlayers = 2; lastTableCount = 0;
+  let deck = generateDeck();
+  offState = { hokm: '', turn: 0, leadSeat: 0, hands: [deck.slice(0,13), deck.slice(13,26)], table: {}, tricks:, bet: currentBet };
+  document.getElementById('lobby').style.display = 'none';
+  playDealAnimation(() => {
+    document.getElementById('gameTable').style.display = 'flex';
+    document.getElementById('roomDisplay').innerText = "آفلاین";
+    document.getElementById('betDisplay').innerText = currentBet;
+    document.getElementById('hokmBox').style.display = 'block';
+    document.getElementById('turnInfo').innerText = "رنگ (حکم) را انتخاب کنید!";
+    renderOffline();
+  });
+}
+
+function renderOffline() {
+  document.getElementById('hokmDisplay').innerText = offState.hokm || 'نامشخص';
+  document.getElementById('myTricks').innerText = offState.tricks[0];
+  document.getElementById('oppTricks').innerText = offState.tricks[1];
+  renderOppBacks(offState.hands[1].length);
+  renderCenterTable(offState.table, offState.hokm, 2, ['شما', 'ربات']);
+  document.getElementById('playerHand').innerHTML = offState.hands[0].map((c, i) => renderCard(c, true, i, '', '', '')).join('');
+}
  
