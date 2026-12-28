@@ -68,3 +68,57 @@
   .burned-card::after { content: "💨"; position: absolute; top: 25%; left: 30%; font-size: 22px; }
 </style>
 </head>
+<body id="mainBody">
+
+<div class="header">
+  <div class="wallet">
+    <span class="badge badge-rank" onclick="openRanks()"><span id="rankIcon">🥉</span> (<span id="winCount">0</span>)</span>
+    <span class="badge">🪙 <span id="coinCount">0</span></span>
+    <span class="badge badge-gem">💎 <span id="gemCount">0</span></span>
+  </div>
+  <button class="btn btn-sm" onclick="openShop()">🛒 فروشگاه</button>
+</div>
+
+<div class="ad-banner" id="ad-top">📢 فضای تبلیغات شما (کد بنر تبلیغاتی برای کسب درآمد اینجا قرار می‌گیرد)</div>
+
+<div class="deal-overlay" id="dealOverlay">
+  <div class="deal-deck" id="dealDeck"></div>
+  <div style="margin-top:15px; font-weight:bold; color:#fbc02d;">در حال تقسیم کارت‌ها...</div>
+</div>
+
+<div class="box" id="lobby">
+  <div style="font-size:13px; color:#fbc02d; margin-bottom:5px;">مقدار شرط (ورودی بازی) را انتخاب کنید:</div>
+  <div class="bet-group">
+    <button class="bet-btn active" onclick="selectBet(100, this)">🪙 100</button>
+    <button class="bet-btn" onclick="selectBet(250, this)">🪙 250</button>
+    <button class="bet-btn" onclick="selectBet(500, this)">🪙 500</button>
+    <button class="bet-btn" onclick="selectBet(1000, this)">🪙 1000</button>
+  </div>
+  <button class="btn btn-purple" onclick="startOffline()">🤖 بازی آفلاین (با ربات)</button>
+  <button class="btn btn-green" onclick="createRoom(2)">👥 ساخت میز آنلاین ۲ نفره</button>
+  <button class="btn btn-orange" onclick="createRoom(4)">👥 ساخت میز آنلاین ۴ نفره</button>
+  <hr style="border-color:rgba(255,255,255,0.15); margin:10px 0;">
+  <input type="number" id="joinCodeInput" placeholder="کد ۴ رقمی میز آنلاین"><br>
+  <button class="btn btn-blue" onclick="joinRoom()">ورود به میز دوستان</button>
+</div>
+
+<div class="table" id="gameTable" style="display:none;">
+  <div class="status-bar">
+    <div>میز: <b id="roomDisplay" style="color:#fbc02d;">---</b> | شرط: <b id="betDisplay" style="color:#00e5ff;">100</b> 🪙 | رنگ: <b id="hokmDisplay" style="font-size:16px;">نامشخص</b></div>
+    <div style="margin-top:3px;">امتیاز ما: <b id="myTricks">0</b> | حریف: <b id="oppTricks">0</b></div>
+    <div id="turnInfo" style="color:#4caf50; font-weight:bold; margin-top:3px;">در حال آماده‌سازی...</div>
+  </div>
+
+  <div class="opp-hand" id="oppHandArea"></div>
+
+  <div class="box" id="hokmBox" style="display:none; margin:6px auto;">
+    <p style="margin:4px 0;">رنگ (حکم) را انتخاب کنید:</p>
+    <button class="btn btn-sm" onclick="setHokm('♠️')">♠️ پیک</button>
+    <button class="btn btn-sm red" onclick="setHokm('♥️')">♥️ دل</button>
+    <button class="btn btn-sm red" onclick="setHokm('♦️')">♦️ خشت</button>
+    <button class="btn btn-sm" onclick="setHokm('♣️')">♣️ گشنیز</button>
+  </div>
+
+  <div class="center-cards" id="centerArea"></div>
+  <div class="hand" id="playerHand"></div>
+</div>
