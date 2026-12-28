@@ -362,4 +362,79 @@ function renderOffline() {
   renderCenterTable(offState.table, offState.hokm, 2, ['شما', 'ربات']);
   document.getElementById('playerHand').innerHTML = offState.hands[0].map((c, i) => renderCard(c, true, i, '', '', '')).join('');
 }
+ function botTurn() {
+  if (!isOffline || offState.turn !== 1) return;
+  let bHand = offState.hands[1], leadCard = offState.table[0], pickIdx = 0;
+  if (leadCard) {
+    let same = bHand.findIndex(c => c.s === leadCard.s);
+    if (same !== -1) pickIdx = same;
+    else { let hk = bHand.findIndex(c => c.s === offState.hokm); if (hk !== -1) pickIdx = hk; }
+  }
+  offState.table[1] = bHand.splice(pickIdx, 1)[0];
+  renderOffline();
+  if (offState.table[0] && offState.table[1]) {
+    let win = decideWinner(offState.table, offState.table[offState.leadSeat].s, offState.hokm, 2);
+    offState.tricks[win] += 1; offState.turn = -1;
+    setTimeout(() => {
+      offState.table = {}; offState.turn = win; offState.leadSeat = win; lastTableCount = 0;
+      renderOffline();
+      if (offState.tricks[0] >= 7 || offState.tricks[1] >= 7) {
+        if (offState.tricks[0] >= 7) {
+          let prize = offState.bet * 2; changeCoins(prize); recordWin();
+          alert(`🎉 برنده شدید! +${prize} سکه جایزه گرفتید!`);
+        } else { alert(`باختید! ${offState.bet} سکه از دست رفت.`); }
+        location.reload(); return;
+      }
+      document.getElementById('turnInfo').innerText = win === 0 ? "🟢 نوبت شماست!" : "🤖 نوبت ربات...";
+      if (win === 1) setTimeout(botTurn, 900);
+    }, 1400);
+  } else { offState.turn = 0; document.getElementById('turnInfo').innerText = "🟢 نوبت شماست!"; }
+}
+
+async function createRoom(mode) {
+  if (!checkAndDeductBet(currentBet)) return;
+  isOffline = false; maxPlayers = mode; lastTableCount = 0;
+  roomId = Math.floor(1000 + Math.random() * 9000).toString();
+  mySeat = 0;
+  let deck = generateDeck();
+  let hands = [deck.slice(0,13), deck.slice(13,26), deck.slice(26,39), deck.slice(39,52)];
+  let roomData = { mode: mode, bet: currentBet, joined: 1, status: 'waiting', hokm: '', turn: 0, leadSeat: 0, hands: hands, table: {}, tricks: [0, 0] };
+  await fetch(`${DB_URL}/rooms/${roomId}.json`, { method: 'PUT', body: JSON.stringify(roomData) });
+  startOnlineUI(currentBet);
+}
+
+async function joinRoom() {
+  isOffline = false; lastTableCount = 0;
+  let code = document.getElementById('joinCodeInput').value.trim();
+  if (!code) return alert("کد میز را وارد کنید");
+  let res = await fetch(`${DB_URL}/rooms/${code}.json`);
+  let data = await res.json();
+  if (!data) return alert("میزی با این کد پیدا نشد!");
+  if (data.joined >= data.mode) return alert("ظرفیت میز تکمیل است!");
+  let roomBet = data.bet || 100;
+  if (!checkAndDeductBet(roomBet)) return;
+
+  roomId = code; maxPlayers = data.mode; mySeat = data.joined; currentBet = roomBet;
+  let newJoined = data.joined + 1;
+  let newStatus = newJoined === data.mode ? 'selecting_hokm' : 'waiting';
+  await fetch(`${DB_URL}/rooms/${roomId}.json`, { method: 'PATCH', body: JSON.stringify({ joined: newJoined, status: newStatus }) });
+  startOnlineUI(roomBet);
+}
+
+function startOnlineUI(bet) {
+  document.getElementById('lobby').style.display = 'none';
+  playDealAnimation(() => {
+    document.getElementById('gameTable').style.display = 'flex';
+    document.getElementById('roomDisplay').innerText = roomId;
+    document.getElementById('betDisplay').innerText = bet;
+    setInterval(syncGame, 1400);
+  });
+}
+
+async function setHokm(suit) {
+  document.getElementById('hokmBox').style.display = 'none';
+  if (isOffline) { offState.hokm = suit; document.getElementById('turnInfo').innerText = "🟢 نوبت شماست! یک کارت بزنید"; renderOffline(); return; }
+  await fetch(`${DB_URL}/rooms/${roomId}.json`, { method: 'PATCH', body: JSON.stringify({ hokm: suit, status: 'playing' }) });
+}
+
  
