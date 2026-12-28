@@ -615,6 +615,26 @@ renderOffline=function(){
 };
  </script>
  <script>
+// بازگردانی ۳۰۰ الماس هدیه برای کاربران جدید
+if (!localStorage.getItem('hokm_gem_gift_ok')) {
+  localStorage.setItem('hokm_gems', '300');
+  localStorage.setItem('hokm_gem_gift_ok', '1');
+}
+myGems = parseInt(localStorage.getItem('hokm_gems') || '300');
+myWins = parseInt(localStorage.getItem('hokm_wins') || '0');
+
+// اصلاح نمایش کیف پول بدون نیاز به سکه
+updateWalletUI = function() {
+  let g = document.getElementById('gemCount');
+  let w = document.getElementById('winCount');
+  let r = document.getElementById('rankIcon');
+  if (g) g.innerText = myGems;
+  if (w) w.innerText = myWins;
+  if (r) r.innerHTML = getCurrentRankHTML(myWins);
+};
+updateWalletUI();
+
+// رایگان کردن کامل بازی آفلاین
 startOffline = function() {
   isOffline = true; mySeat = 0; maxPlayers = 2; lastTableCount = 0;
   let deck = generateDeck();
@@ -629,6 +649,8 @@ startOffline = function() {
     renderOffline();
   });
 };
+
+// استفاده از الماس در میزهای آنلاین
 checkAndDeductBet = function(bet) {
   if (myGems < bet) {
     alert(`الماس کافی ندارید! برای ورود به این میز آنلاین حداقل ${bet} الماس لازم است.`);
@@ -637,15 +659,17 @@ checkAndDeductBet = function(bet) {
   changeGems(-bet);
   return true;
 };
+
 changeCoins = function(n) {
   if (!isOffline && n > 0) changeGems(n);
 };
+
 const origOpenShop = openShop;
 openShop = function() {
   origOpenShop();
   let convBox = document.querySelector('#shopModal .box > div');
   if (convBox) convBox.style.display = 'none';
 };
- </script>
+</script>
 </body>
 </html>
