@@ -161,7 +161,8 @@
   </div>
 </div>
 <script>
-const DB_URL = "https://firebaseio.com";
+const DB_HOST = "hokm-online-87800-default-rtdb";
+const DB_URL = "https://" + DB_HOST + ".firebaseio.com";
 let roomId = null, mySeat = 0, maxPlayers = 2, isOffline = false;
 let offState = null, lastTableCount = 0, currentBet = 100;
 
