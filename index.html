@@ -355,4 +355,56 @@ function decideWinner(tbl,ls,hk,m){let bs=0,bsc=-1;for(let s=0;s<m;s++){let c=tb
 function openShop(){renderShopPackages();document.getElementById('shopModal').style.display='flex';}
 function closeShop(){document.getElementById('shopModal').style.display='none';}
 function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
- 
+ (function(){
+  const cv=document.createElement('canvas');
+  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15';
+  document.body.appendChild(cv);
+  const cx=cv.getContext('2d');let W,H,pts=[];
+  function rsz(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  window.addEventListener('resize',rsz);rsz();
+
+  function spawn(r){
+    for(let i=0;i<4;i++){
+      pts.push({t:'f',x:r.left+Math.random()*r.width,y:r.bottom-Math.random()*15,vx:(Math.random()-.5)*1.4,vy:-1.5-Math.random()*2.5,s:12+Math.random()*15,l:1,d:.025+Math.random()*.02});
+    }
+    if(Math.random()<.6){
+      pts.push({t:'s',x:r.left+r.width*(.2+Math.random()*.6),y:r.top+10,vx:(Math.random()-.5)*.9,vy:-1.2-Math.random()*1.5,s:18+Math.random()*20,l:.55,d:.008});
+    }
+    if(Math.random()<.8){
+      pts.push({t:'p',x:r.left-15+Math.random()*(r.width+30),y:r.top+Math.random()*r.height,vx:(Math.random()-.5)*2.8,vy:-2-Math.random()*3,s:1.5+Math.random()*2.5,l:1,d:.018});
+    }
+  }
+
+  function loop(){
+    cx.clearRect(0,0,W,H);
+    const el=document.querySelector('.hokm-fire');
+    if(el){const r=el.getBoundingClientRect();if(r.width>0)spawn(r);}
+    for(let i=pts.length-1;i>=0;i--){
+      let p=pts[i];p.x+=p.vx;p.y+=p.vy;p.l-=p.d;
+      if(p.l<=0){pts.splice(i,1);continue;}
+      if(p.t==='f'){
+        cx.globalCompositeOperation='lighter';
+        let g=cx.createRadialGradient(p.x,p.y,1,p.x,p.y,p.s);
+        g.addColorStop(0,`rgba(255,255,210,${p.l})`);
+        g.addColorStop(.4,`rgba(255,150,20,${p.l*.85})`);
+        g.addColorStop(1,'rgba(180,0,0,0)');
+        cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.s,0,Math.PI*2);cx.fill();p.s*=.97;
+      }else if(p.t==='s'){
+        cx.globalCompositeOperation='source-over';
+        let g=cx.createRadialGradient(p.x,p.y,2,p.x,p.y,p.s);
+        g.addColorStop(0,`rgba(180,180,180,${p.l*.25})`);
+        g.addColorStop(1,'rgba(100,100,100,0)');
+        cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.s,0,Math.PI*2);cx.fill();p.s*=1.015;
+      }else{
+        cx.globalCompositeOperation='lighter';
+        cx.fillStyle=`rgba(255,220,90,${p.l})`;
+        cx.beginPath();cx.arc(p.x,p.y,p.s,0,Math.PI*2);cx.fill();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
