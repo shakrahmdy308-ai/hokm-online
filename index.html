@@ -398,5 +398,36 @@ function openShop(){renderShopPackages();document.getElementById('shopModal').st
 function closeShop(){document.getElementById('shopModal').style.display='none';}
 function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
 </script>
+ <script>
+const SUIT_CHAR = {'♠️':'♠','♥️':'♥','♦️':'♦','♣️':'♣'};
+const SUIT_ORDER = ['♦️','♣️','♥️','♠️'];
+
+sortHand = function(arr){
+  return [...arr].sort((a,b)=>a.s===b.s ? power[a.v]-power[b.v] : SUIT_ORDER.indexOf(a.s)-SUIT_ORDER.indexOf(b.s));
+};
+
+renderCard = function(c,cl,i,lb,ex,st,fan){
+  let isRed = (c.s==='♥️'||c.s==='♦️');
+  let red = isRed ? 'red' : '';
+  let sym = SUIT_CHAR[c.s] || c.s;
+  let tag = lb ? `<span class="tag">${lb}</span>` : '';
+  let art = `<span style="font-size:38px;font-family:serif">${sym}</span>`;
+  if(c.v==='K'||c.v==='Q'||c.v==='J'){
+    let icon = c.v==='K'?'♔':(c.v==='Q'?'♕':'♗');
+    art = `<div style="width:100%;height:100%;border:1.5px solid #bfa046;border-radius:4px;background:linear-gradient(135deg,rgba(191,160,70,.18),rgba(25,118,210,.1));display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-size:26px">${icon}</span><span style="font-size:14px;font-weight:bold">${c.v}${sym}</span></div>`;
+  }
+  let styleAttr = fan ? `style="${fan}"` : st;
+  return `<div class="card ${red} ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}<div class="c-top"><span class="c-val">${c.v}</span><span class="c-suit">${sym}</span></div><div class="c-art">${art}</div><div class="c-top c-btm"><span class="c-val">${c.v}</span><span class="c-suit">${sym}</span></div></div>`;
+};
+
+renderFanHand = function(hand){
+  let s = sortHand(hand), t = s.length;
+  return s.map((c,i)=>{
+    let origIdx = hand.indexOf(c);
+    let m = (t-1)/2, deg = (i-m)*2.8, y = Math.abs(i-m)*1.8;
+    return renderCard(c,true,origIdx,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
+  }).join('');
+};
+ </script>
 </body>
 </html>
