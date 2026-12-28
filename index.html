@@ -166,11 +166,11 @@ const DB_URL = "https://" + DB_HOST + ".firebaseio.com";
 let roomId = null, mySeat = 0, maxPlayers = 2, isOffline = false;
 let offState = null, lastTableCount = 0, currentBet = 100;
 
-if (!localStorage.getItem('hokm_init_v7')) {
+if (!localStorage.getItem('hokm_init_v8')) {
   localStorage.setItem('hokm_gems', '300');
   localStorage.setItem('hokm_coins', '100');
   localStorage.setItem('hokm_wins', '0');
-  localStorage.setItem('hokm_init_v7', '1');
+  localStorage.setItem('hokm_init_v8', '1');
 }
 let myCoins = parseInt(localStorage.getItem('hokm_coins') || '100');
 let myGems = parseInt(localStorage.getItem('hokm_gems') || '300');
