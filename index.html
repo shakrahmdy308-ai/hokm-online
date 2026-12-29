@@ -179,3 +179,92 @@ input,select{padding:9px;border-radius:16px;border:1.5px solid #d4af37;width:92%
     <button class="btn btn-sm" onclick="closeShop()">بستن</button>
   </div>
 </div>
+<script>
+const DB_HOST="hokm-online-87800-default-rtdb";
+const DB_URL="https://"+DB_HOST+".firebaseio.com";
+let roomId=null,mySeat=0,maxPlayers=2,isOffline=false,offState=null,lastTableCount=0,currentBet=100;
+
+if(!localStorage.getItem('hokm_vip_v4')){
+  localStorage.setItem('hokm_gems','300');
+  localStorage.setItem('hokm_wins','0');
+  localStorage.setItem('hokm_vip_v4','1');
+}
+let myGems=parseInt(localStorage.getItem('hokm_gems')||'300');
+let myWins=parseInt(localStorage.getItem('hokm_wins')||'0');
+let myAvatar=localStorage.getItem('hokm_avatar')||'🤴';
+
+let soundOn=true,musicTimer=null,audioCtx=null;
+const AC=window.AudioContext||window.webkitAudioContext;
+function getAC(){if(!audioCtx&&AC)audioCtx=new AC();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('soundBtn').innerText=soundOn?'🔊':'🔇';
+  if(soundOn)startCasinoMusic();else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+
+function playCardSnap(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),buf=ac.createBuffer(1,ac.sampleRate*0.1,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.022));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1900;
+    let gn=ac.createGain();gn.gain.setValueAtTime(0.5,ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.1);
+    src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
+  }catch(e){}
+}
+
+function playHokmThunder(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),dur=1.6,buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.42));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.setValueAtTime(1150,ac.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(75,ac.currentTime+dur);
+    let gn=ac.createGain();gn.gain.setValueAtTime(1,ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+dur);
+    src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
+  }catch(e){}
+}
+
+function playAceGong(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(140,ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(45,ac.currentTime+0.45);
+    gn.gain.setValueAtTime(0.7,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.48);
+    osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.5);
+  }catch(e){}
+}
+
+function playWinPointSound(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+    osc.type='triangle';osc.frequency.setValueAtTime(587,ac.currentTime);
+    osc.frequency.setValueAtTime(880,ac.currentTime+0.12);
+    gn.gain.setValueAtTime(0.3,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.35);
+    osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.38);
+  }catch(e){}
+}
+
+function startCasinoMusic(){
+  if(musicTimer||!soundOn)return;
+  const notes=new Array(261.6,329.6,392.0,493.9,392.0,329.6,293.7,349.2,440.0,349.2);
+  let step=0;
+  musicTimer=setInterval(()=>{
+    if(!soundOn)return;
+    try{
+      let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+      osc.type='sine';osc.frequency.value=notes[step%notes.length];
+      gn.gain.setValueAtTime(0.03,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.55);
+      osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.58);step++;
+    }catch(e){}
+  },650);
+}
+document.addEventListener('click',()=>{if(soundOn&&!musicTimer)startCasinoMusic();},{once:true});
+  
