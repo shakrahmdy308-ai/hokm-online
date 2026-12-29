@@ -65,7 +65,10 @@ input,select{padding:10px;border-radius:12px;border:1.5px solid #d4af37;width:90
 </head>
 <body id="mainBody">
 <div class="header">
-  <button class="btn-shop" onclick="openShop()">🛒 فروشگاه</button>
+  <div style="display:flex;gap:5px;align-items:center">
+    <button class="btn-shop" onclick="openShop()">🛒 فروشگاه</button>
+    <button class="pill" id="soundBtn" onclick="toggleSound()" style="padding:5px 9px;font-size:14px">🔊</button>
+  </div>
   <div class="wallet">
     <div class="pill pill-gem"><span id="gemCount">300</span> 💎</div>
     <div class="pill" onclick="openRanks()">( <span id="winCount">0</span> ) <span id="rankIcon">🥉</span></div>
@@ -73,9 +76,11 @@ input,select{padding:10px;border-radius:12px;border:1.5px solid #d4af37;width:90
 </div>
 
 <div class="ad-banner" id="ad-top">📢 فضای تبلیغات شما (کد بنر تبلیغاتی برای کسب درآمد اینجا قرار می‌گیرد)</div>
-<div class="deal-overlay" id="dealOverlay"><div class="deal-deck"></div><div style="margin-top:15px;font-weight:bold;color:#ffd700">در حال تقسیم کارت‌ها...</div></div>
+<div class="deal-overlay" id="dealOverlay" style="background:rgba(0,0,0,.82)">
+  <div id="dealStage" style="position:relative;width:100%;height:260px;display:flex;justify-content:center;align-items:center"></div>
+  <div style="margin-top:10px;font-weight:bold;color:#ffd700;font-size:15px;text-shadow:0 2px 6px #000">👑 در حال تقسیم ورق‌های سلطنتی...</div>
+</div>
 
-<div class="box" id="lobby">
   <div style="font-size:14px;color:#ffd700;margin-bottom:8px;font-weight:bold">مقدار شرط میز آنلاین (الماسی):</div>
   <div class="bet-group">
     <button class="bet-btn active" onclick="selectBet(100,this)">100 💎</button>
