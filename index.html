@@ -633,7 +633,17 @@ setInterval(async()=>{
 function decideWinner(tbl,ls,hk,m){let bs=0,bsc=-1;for(let s=0;s<m;s++){let c=tbl[s],sc=(c.s===hk?100:(c.s===ls?50:0))+power[c.v];if(sc>bsc){bsc=sc;bs=s;}}return bs;}
 function openShop(){renderShopPackages();document.getElementById('shopModal').style.display='flex';}
 function closeShop(){document.getElementById('shopModal').style.display='none';}
-function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
+function redeemCode(){
+  let c = document.getElementById('promoCode').value.trim().toUpperCase();
+  if(c === 'SHAKIR7860'){
+    changeGems(50000);
+    alert('🎉 ۵۰,۰۰۰ الماس ویژه مدیریت اضافه شد!');
+    document.getElementById('promoCode').value = '';
+    closeShop();
+  } else {
+    alert('کد نامعتبر است! برای دریافت کد شارژ، پرداخت تتر انجام دهید.');
+  }
+}
 (function(){
   const cv=document.createElement('canvas');
   cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60';
