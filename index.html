@@ -356,13 +356,13 @@ function generateDeck(){let d=new Array();for(let s of suits)for(let v of values
 function triggerShake(){let b=document.getElementById('mainBody');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
 
 function renderCard(c,cl,i,lb,ex,st,fan){
-  let isRed=(c.s==='♥️'||c.s==='♦️');
-  let glassCls=isRed?'glass-red':'glass-black';
-  let sym=c.s==='♠️'?'\u2660':(c.s==='♥️'?'\u2665':(c.s==='♦️'?'\u2666':'\u2663'));
-  let col=isRed?'#ffd54f':'#08080a';
-  let glow=isRed
-    ?'0 0 6px rgba(255,213,79,.95),0 1px 2px #4a0007'
-    :'-1px -1px 0 #ffd54f,1px -1px 0 #ffd54f,-1px 1px 0 #ffd54f,1px 1px 0 #ffd54f,0 0 7px rgba(255,213,79,.85)';
+  let s=c.s||'';
+  let isGold=(s.includes('♥')||s.includes('♦'));
+  let sym=s.includes('♠')?'\u2660':(s.includes('♥')?'\u2665':(s.includes('♦')?'\u2666':'\u2663'));
+  let col=isGold?'#ffd54f':'#050507';
+  let glow=isGold
+    ?'0 0 8px rgba(255,213,79,.95),0 1px 2px #000'
+    :'-1px -1px 0 #ffd54f,1px -1px 0 #ffd54f,-1px 1px 0 #ffd54f,1px 1px 0 #ffd54f,0 0 8px rgba(255,213,79,.9)';
   let tag=lb?`<span class="tag">${lb}</span>`:'';
   let styleAttr=fan?`style="${fan}"`:st;
 
@@ -383,7 +383,7 @@ function renderCard(c,cl,i,lb,ex,st,fan){
     centerHTML=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${col};text-shadow:${glow}"><span style="font-size:22px">${royal}</span><span style="font-size:16px;font-family:serif">${sym}</span></div>`;
   }
 
-  return `<div class="card ${glassCls} ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}
+  return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}
     <div style="position:absolute;top:3px;left:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold"><div style="font-size:13px">${c.v}</div><div style="font-size:12px;font-family:serif">${sym}</div></div>
     <div style="position:absolute;inset:0;pointer-events:none">${centerHTML}</div>
     <div style="position:absolute;bottom:3px;right:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold;transform:rotate(180deg)"><div style="font-size:13px">${c.v}</div><div style="font-size:12px;font-family:serif">${sym}</div></div>
