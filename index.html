@@ -408,3 +408,280 @@ function redeemCode(){let c=document.getElementById('promoCode').value.trim().to
 </script>
 </body>
 </html>
+<style>
+#lobby{
+  background:radial-gradient(ellipse at center,rgba(35,22,8,.88) 0%,rgba(12,8,3,.96) 100%)!important;
+  border:2px solid #ffd54f!important;
+  box-shadow:0 0 25px rgba(255,193,7,.65),inset 0 0 20px rgba(255,193,7,.35)!important;
+  border-radius:26px!important;
+  position:relative!important;
+  margin-top:46px!important;
+  margin-bottom:26px!important;
+  padding:38px 14px 32px!important;
+  z-index:10;
+}
+#lobby::before,#lobby::after{display:none!important}
+.vip-title-pill{
+  background:linear-gradient(180deg,#24180b,#0d0803);
+  border:1.5px solid #ffd54f;
+  border-radius:14px;
+  padding:6px 18px;
+  color:#ffe082;
+  font-size:17px;
+  font-weight:bold;
+  display:inline-block;
+  margin-bottom:12px;
+  box-shadow:0 0 15px rgba(255,213,79,.45),inset 0 0 8px rgba(255,213,79,.25);
+}
+#lobby .bet-group{gap:6px!important;margin:8px 0 12px!important;flex-wrap:nowrap!important}
+#lobby .bet-btn{
+  background:linear-gradient(180deg,#261a0c,#0f0a04)!important;
+  border:1.5px solid #c59b27!important;
+  border-radius:12px!important;
+  padding:7px 8px!important;
+  font-size:14px!important;
+  color:#ffe082!important;
+  display:flex;align-items:center;gap:4px;
+  box-shadow:0 4px 10px rgba(0,0,0,.8)!important;
+}
+#lobby .bet-btn.active{
+  background:linear-gradient(180deg,#fff59d 0%,#ffb300 100%)!important;
+  color:#1a1005!important;
+  border:2px solid #ffffff!important;
+  box-shadow:0 0 22px #ffd54f,0 0 38px rgba(255,179,0,.85)!important;
+}
+#lobby .btn{
+  border-radius:25px!important;
+  padding:11px 14px!important;
+  font-size:16px!important;
+  margin:7px auto!important;
+  width:94%!important;
+  max-width:320px!important;
+  position:relative;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+#lobby .btn-purple{
+  background:linear-gradient(180deg,#d500f9 0%,#7b1fa2 50%,#4a0072 100%)!important;
+  border:2px solid #f3e5f5!important;
+  box-shadow:0 0 22px #d500f9,0 0 40px rgba(213,0,249,.5),inset 0 2px 6px rgba(255,255,255,.65)!important;
+}
+#lobby .btn-green{
+  background:linear-gradient(180deg,#00e676 0%,#2e7d32 50%,#1b5e20 100%)!important;
+  border:2px solid #e8f5e9!important;
+  box-shadow:0 0 22px #00e676,0 0 40px rgba(0,230,118,.45),inset 0 2px 6px rgba(255,255,255,.6)!important;
+}
+#lobby .btn-orange{
+  background:linear-gradient(180deg,#ff9100 0%,#ef6c00 50%,#bf360c 100%)!important;
+  border:2px solid #fff3e0!important;
+  box-shadow:0 0 22px #ff9100,0 0 40px rgba(255,145,0,.5),inset 0 2px 6px rgba(255,255,255,.6)!important;
+}
+#lobby .btn-blue{
+  background:linear-gradient(180deg,#00b0ff 0%,#0277bd 50%,#01579b 100%)!important;
+  border:2px solid #e1f5fe!important;
+  box-shadow:0 0 24px #00b0ff,0 0 42px rgba(0,176,255,.55),inset 0 2px 6px rgba(255,255,255,.65)!important;
+}
+.code-pill-wrap{
+  position:relative;width:94%;max-width:320px;margin:6px auto;
+  background:linear-gradient(180deg,#24180b,#0d0803);
+  border:1.5px solid #ffd54f;border-radius:25px;
+  box-shadow:0 0 15px rgba(255,213,79,.4),inset 0 0 10px rgba(255,213,79,.2);
+  display:flex;align-items:center;justify-content:space-between;padding:2px 14px;
+}
+.code-pill-wrap input{
+  background:transparent!important;border:none!important;box-shadow:none!important;
+  margin:0!important;padding:8px 4px!important;width:100%!important;
+  color:#ffe082!important;font-size:15px!important;font-weight:bold;
+}
+.code-pill-wrap input::placeholder{color:#ffe082;opacity:.9}
+.spade-gold{color:#ffd54f;font-size:20px;text-shadow:0 0 8px #ffb300}
+</style>
+
+<script>
+(function(){
+  const lobby = document.getElementById('lobby');
+  if(!lobby) return;
+
+  // بازسازی دقیق ساختار داخلی لابی مطابق طرح سلطنتی
+  lobby.innerHTML = `
+    <div class="vip-title-pill">مقدار شرط میز آنلاین (الماسی):</div>
+    <div class="bet-group" dir="ltr">
+      <button class="bet-btn" onclick="selectBet(1000,this)">💎 1000</button>
+      <button class="bet-btn" onclick="selectBet(500,this)">💎 500</button>
+      <button class="bet-btn" onclick="selectBet(250,this)">💎 250</button>
+      <button class="bet-btn active" onclick="selectBet(100,this)">💎 100</button>
+    </div>
+    <button class="btn btn-purple" onclick="startOffline()">🤖 بازی آفلاین (رایگان با ربات)</button>
+    <button class="btn btn-green" onclick="createRoom(2)">👥 ساخت میز آنلاین ۲ نفره</button>
+    <button class="btn btn-orange" onclick="createRoom(4)">👥 ساخت میز آنلاین ۴ نفره</button>
+    <div style="margin:6px 0;color:#ffd54f;font-size:18px;text-shadow:0 0 10px #ffb300">👑</div>
+    <div class="code-pill-wrap">
+      <span class="spade-gold">♠</span>
+      <input type="number" id="joinCodeInput" placeholder="کد ۴ رقمی میز آنلاین">
+      <span class="spade-gold">♠</span>
+    </div>
+    <button class="btn btn-blue" onclick="joinRoom()">⚡ ورود به میز دوستان</button>
+  `;
+
+  // موتور رسم تاج طلایی سه‌بعدی، الماس‌های آبی، امواج طلایی و جرقه‌ها
+  const bgCv = document.createElement('canvas');
+  bgCv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5';
+  document.body.appendChild(bgCv);
+  const ctx = bgCv.getContext('2d');
+  let W, H, sparks = [];
+
+  function resize(){
+    W = bgCv.width = window.innerWidth;
+    H = bgCv.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for(let i=0;i<55;i++){
+    sparks.push({x:Math.random()*W, y:Math.random()*H, r:0.8+Math.random()*2.2, vy:-0.2-Math.random()*0.5, a:Math.random()});
+  }
+
+  function drawDiamond(x, y, s, rot){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.shadowColor = '#00e5ff';
+    ctx.shadowBlur = 18;
+
+    // بدنه الماس آبی سه‌بعدی
+    let gTop = ctx.createLinearGradient(0, -s, 0, 0);
+    gTop.addColorStop(0, '#e0f7fa');
+    gTop.addColorStop(0.5, '#29b6f6');
+    gTop.addColorStop(1, '#0277bd');
+    ctx.fillStyle = gTop;
+    ctx.beginPath();
+    ctx.moveTo(-s*0.65, -s*0.85);
+    ctx.lineTo(s*0.65, -s*0.85);
+    ctx.lineTo(s, -s*0.25);
+    ctx.lineTo(-s, -s*0.25);
+    ctx.closePath();
+    ctx.fill();
+
+    let gBot = ctx.createLinearGradient(0, -s*0.25, 0, s);
+    gBot.addColorStop(0, '#0288d1');
+    gBot.addColorStop(0.5, '#01579b');
+    gBot.addColorStop(1, '#002f6c');
+    ctx.fillStyle = gBot;
+    ctx.beginPath();
+    ctx.moveTo(-s, -s*0.25);
+    ctx.lineTo(s, -s*0.25);
+    ctx.lineTo(0, s);
+    ctx.closePath();
+    ctx.fill();
+
+    // خطوط درخشان وجوه الماس
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-s*0.65, -s*0.85); ctx.lineTo(-s*0.35, -s*0.25); ctx.lineTo(0, s);
+    ctx.moveTo(s*0.65, -s*0.85); ctx.lineTo(s*0.35, -s*0.25); ctx.lineTo(0, s);
+    ctx.moveTo(-s*0.35, -s*0.25); ctx.lineTo(0, -s*0.85); ctx.lineTo(s*0.35, -s*0.25);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCrown(cx, cy, sc){
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.shadowColor = '#ffd54f';
+    ctx.shadowBlur = 22;
+
+    let grad = ctx.createLinearGradient(-45, -35, 45, 20);
+    grad.addColorStop(0, '#fff59d');
+    grad.addColorStop(0.3, '#ffb300');
+    grad.addColorStop(0.6, '#ffe082');
+    grad.addColorStop(1, '#e65100');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#fff8e1';
+    ctx.lineWidth = 1.8;
+
+    ctx.beginPath();
+    ctx.moveTo(-42, 18);
+    ctx.lineTo(-50, -18);
+    ctx.lineTo(-24, 2);
+    ctx.lineTo(0, -32);
+    ctx.lineTo(24, 2);
+    ctx.lineTo(50, -18);
+    ctx.lineTo(42, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // پایه تاج و جواهرات
+    ctx.fillRect(-42, 18, 84, 8);
+    ctx.fillStyle = '#d50000';
+    ctx.beginPath(); ctx.arc(0, 4, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#00b0ff';
+    ctx.beginPath(); ctx.arc(-22, 8, 3.5, 0, Math.PI*2); ctx.arc(22, 8, 3.5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function render(){
+    ctx.clearRect(0, 0, W, H);
+    if(lobby.style.display === 'none'){
+      requestAnimationFrame(render);
+      return;
+    }
+
+    const r = lobby.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+
+    // رسم امواج طلایی لوکس اطراف قاب
+    ctx.save();
+    for(let k=0;k<3;k++){
+      ctx.strokeStyle = `rgba(255, 193, 7, ${0.28 - k*0.07})`;
+      ctx.lineWidth = 3 - k*0.7;
+      ctx.beginPath();
+      ctx.moveTo(r.left - 18 - k*8, r.top + 30);
+      ctx.bezierCurveTo(r.left - 35, r.top + r.height*0.35, r.left + 10, r.top + r.height*0.7, r.left - 15 - k*6, r.bottom - 10);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(r.right + 18 + k*8, r.top + 30);
+      ctx.bezierCurveTo(r.right + 35, r.top + r.height*0.35, r.right - 10, r.top + r.height*0.7, r.right + 15 + k*6, r.bottom - 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // جرقه‌های طلایی درخشان معلق
+    for(let s of sparks){
+      s.y += s.vy;
+      if(s.y < 0) s.y = H;
+      ctx.fillStyle = `rgba(255, 224, 130, ${0.4 + Math.sin(Date.now()*0.005 + s.x)*0.4})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // تاج طلایی در مرکز بالای قاب
+    drawCrown(cx, r.top - 12, 1.05);
+
+    // الماس‌های آبی سه‌بعدی در بالا و پایین قاب
+    drawDiamond(r.left + 42, r.top - 6, 17, -0.2);
+    drawDiamond(r.right - 42, r.top - 6, 17, 0.2);
+    drawDiamond(r.left + 12, r.top + 14, 10, -0.35);
+    drawDiamond(r.right - 12, r.top + 14, 10, 0.35);
+
+    // سکوی طلایی و الماس بزرگ مرکز پایین
+    ctx.save();
+    ctx.fillStyle = '#ffb300';
+    ctx.shadowColor = '#ffd54f';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.ellipse(cx, r.bottom + 18, 34, 7, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    drawDiamond(cx, r.bottom - 2, 22, 0);
+    drawDiamond(r.left + 32, r.bottom - 4, 11, -0.25);
+    drawDiamond(r.right - 32, r.bottom - 4, 11, 0.25);
+
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
