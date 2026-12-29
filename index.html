@@ -357,18 +357,32 @@ function triggerShake(){let b=document.getElementById('mainBody');b.classList.re
 
 function renderCard(c,cl,i,lb,ex,st,fan){
   let isRed=(c.s==='♥️'||c.s==='♦️');
-  let col=isRed?'#ff5252':'#ffffff';
-  let glow=isRed?'0 0 6px rgba(255,23,68,.9),0 1px 3px #000':'0 0 6px rgba(0,229,255,.8),0 1px 3px #000';
+  let col=isRed?'#ff5252':'#e0f7fa';
+  let glow=isRed?'0 0 6px rgba(255,23,68,.95),0 1px 2px #000':'0 0 7px rgba(0,229,255,.95),0 1px 2px #000';
   let tag=lb?`<span class="tag">${lb}</span>`:'';
   let styleAttr=fan?`style="${fan}"`:st;
+
+  const p=(x,y,sz)=>`<span style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);font-size:${sz}px;color:${col};text-shadow:${glow};line-height:1">${c.s}</span>`;
+  let centerHTML='';
+  if(c.v==='A') centerHTML=p(50,50,30);
+  else if(c.v==='2') centerHTML=p(50,25,14)+p(50,75,14);
+  else if(c.v==='3') centerHTML=p(50,22,14)+p(50,50,14)+p(50,78,14);
+  else if(c.v==='4') centerHTML=p(34,25,13)+p(66,25,13)+p(34,75,13)+p(66,75,13);
+  else if(c.v==='5') centerHTML=p(34,25,13)+p(66,25,13)+p(50,50,13)+p(34,75,13)+p(66,75,13);
+  else if(c.v==='6') centerHTML=p(34,22,13)+p(66,22,13)+p(34,50,13)+p(66,50,13)+p(34,78,13)+p(66,78,13);
+  else if(c.v==='7') centerHTML=p(34,22,12)+p(66,22,12)+p(50,36,12)+p(34,50,12)+p(66,50,12)+p(34,78,12)+p(66,78,12);
+  else if(c.v==='8') centerHTML=p(34,22,11)+p(66,22,11)+p(50,36,11)+p(34,50,11)+p(66,50,11)+p(50,64,11)+p(34,78,11)+p(66,78,11);
+  else if(c.v==='9') centerHTML=p(34,20,11)+p(66,20,11)+p(34,40,11)+p(66,40,11)+p(50,50,11)+p(34,60,11)+p(66,60,11)+p(34,80,11)+p(66,80,11);
+  else if(c.v==='10') centerHTML=p(34,20,10)+p(66,20,10)+p(50,30,10)+p(34,40,10)+p(66,40,10)+p(34,60,10)+p(66,60,10)+p(50,70,10)+p(34,80,10)+p(66,80,10);
+  else{
+    let royal=c.v==='K'?'👑':(c.v==='Q'?'👸':'⚔️');
+    centerHTML=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${col};text-shadow:${glow}"><span style="font-size:22px">${royal}</span><span style="font-size:15px">${c.s}</span></div>`;
+  }
+
   return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}
-    <div style="position:absolute;top:4px;left:5px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold">
-      <div style="font-size:15px">${c.v}</div><div style="font-size:13px">${c.s}</div>
-    </div>
-    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;color:${col};text-shadow:${glow};pointer-events:none">${c.s}</div>
-    <div style="position:absolute;bottom:4px;right:5px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold;transform:rotate(180deg)">
-      <div style="font-size:15px">${c.v}</div><div style="font-size:13px">${c.s}</div>
-    </div>
+    <div style="position:absolute;top:3px;left:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold"><div style="font-size:13px">${c.v}</div><div style="font-size:11px">${c.s}</div></div>
+    <div style="position:absolute;inset:0;pointer-events:none">${centerHTML}</div>
+    <div style="position:absolute;bottom:3px;right:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold;transform:rotate(180deg)"><div style="font-size:13px">${c.v}</div><div style="font-size:11px">${c.s}</div></div>
   </div>`;
 }
 function renderFanHand(hand){
