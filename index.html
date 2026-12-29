@@ -357,13 +357,13 @@ function triggerShake(){let b=document.getElementById('mainBody');b.classList.re
 
 function renderCard(c,cl,i,lb,ex,st,fan){
   let s=c.s||'';
-  let isGold=(s.includes('♥')||s.includes('♦'));
+  let isRed=(s.includes('♥')||s.includes('♦'));
   let sym=s.includes('♠')?'\u2660':(s.includes('♥')?'\u2665':(s.includes('♦')?'\u2666':'\u2663'));
-  
-    let col=isGold?'#ff2a4b':'#050507';
-  let glow=isGold
-    ?'0 0 8px rgba(255,42,75,.9),0 1px 2px #000'
+  let col=isRed?'#ff2a4b':'#050507';
+  let glow=isRed
+    ?'0 0 8px rgba(255,42,75,.95),0 1px 2px #000'
     :'-1px -1px 0 #ffd54f,1px -1px 0 #ffd54f,-1px 1px 0 #ffd54f,1px 1px 0 #ffd54f,0 0 8px rgba(255,213,79,.9)';
+  let tag=lb?`<span class="tag">${lb}</span>`:'';
   let styleAttr=fan?`style="${fan}"`:st;
 
   const p=(x,y,sz)=>`<span style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);font-size:${sz}px;color:${col};text-shadow:${glow};line-height:1;font-family:serif">${sym}</span>`;
