@@ -360,32 +360,154 @@ function decideWinner(tbl,ls,hk,m){let bs=0,bsc=-1;for(let s=0;s<m;s++){let c=tb
 function openShop(){renderShopPackages();document.getElementById('shopModal').style.display='flex';}
 function closeShop(){document.getElementById('shopModal').style.display='none';}
 function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
- function playThunderSound(){
+let soundOn=true,musicTimer=null;
+const AC=window.AudioContext||window.webkitAudioContext;
+let audioCtx=null;
+function getAC(){if(!audioCtx&&AC)audioCtx=new AC();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('soundBtn').innerText=soundOn?'🔊':'🔇';
+  if(soundOn)startCasinoMusic();else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+
+function playCardSnap(){
+  if(!soundOn)return;
   try{
-    const ac=new(window.AudioContext||window.webkitAudioContext)();
-    const dur=1.4,buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=buf.getChannelData(0);
-    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.35));
-    const src=ac.createBufferSource();src.buffer=buf;
-    const flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.setValueAtTime(900,ac.currentTime);
-    flt.frequency.exponentialRampToValueAtTime(95,ac.currentTime+dur);
-    const gn=ac.createGain();gn.gain.setValueAtTime(0.9,ac.currentTime);
+    let ac=getAC(),buf=ac.createBuffer(1,ac.sampleRate*0.09,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.02));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1800;
+    let gn=ac.createGain();gn.gain.setValueAtTime(0.45,ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.09);
+    src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
+  }catch(e){}
+}
+
+function playHokmThunder(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),dur=1.6,buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.42));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.setValueAtTime(1100,ac.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(80,ac.currentTime+dur);
+    let gn=ac.createGain();gn.gain.setValueAtTime(1,ac.currentTime);
     gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+dur);
     src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
   }catch(e){}
 }
 
+function startCasinoMusic(){
+  if(musicTimer||!soundOn)return;
+  const notes=[261.6,329.6,392.0,493.9,392.0,329.6,293.7,349.2,440.0,349.2];
+  let step=0;
+  musicTimer=setInterval(()=>{
+    if(!soundOn)return;
+    try{
+      let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+      osc.type='sine';osc.frequency.value=notes[step%notes.length];
+      gn.gain.setValueAtTime(0.035,ac.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.55);
+      osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.58);
+      step++;
+    }catch(e){}
+  },650);
+}
+document.addEventListener('click',()=>{if(soundOn&&!musicTimer)startCasinoMusic();},{once:true});
+
+const ROYAL_BACK_SVG=`<svg viewBox="0 0 100 145" style="width:100%;height:100%;border-radius:7px;background:linear-gradient(135deg,#1a1107,#090602);border:2px solid #ffd54f">
+  <rect x="5" y="5" width="90" height="135" rx="5" fill="none" stroke="#d4af37" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <circle cx="50" cy="72" r="32" fill="rgba(255,213,79,0.12)" stroke="#ffd54f" stroke-width="1.5"/>
+  <path d="M32 45 L36 33 L44 41 L50 30 L56 41 L64 33 L68 45 Z" fill="#ffd54f"/>
+  <text x="50" y="75" font-size="30" text-anchor="middle">🦁</text>
+  <text x="50" y="96" font-size="11" fill="#ffd54f" font-weight="bold" text-anchor="middle" font-family="Georgia">ROYAL HOKM</text>
+</svg>`;
+
+playDealAnimation=function(cb){
+  let ov=document.getElementById('dealOverlay'),st=document.getElementById('dealStage');
+  ov.style.display='flex';st.innerHTML='';
+  let deckEl=document.createElement('div');
+  deckEl.style.cssText='width:74px;height:108px;position:relative;z-index:2;box-shadow:0 10px 25px #000';
+  deckEl.innerHTML=ROYAL_BACK_SVG;st.appendChild(deckEl);
+  let count=0;
+  let iv=setInterval(()=>{
+    playCardSnap();
+    let fly=document.createElement('div');
+    fly.style.cssText='width:68px;height:100px;position:absolute;transition:all .35s ease-out;z-index:5';
+    fly.innerHTML=ROYAL_BACK_SVG;st.appendChild(fly);
+    let toMe=count%2===0;
+    requestAnimationFrame(()=>{
+      fly.style.transform=`translate(${(Math.random()-.5)*40}px, ${toMe?125:-125}px) rotate(${(Math.random()-.5)*25}deg) scale(0.85)`;
+      fly.style.opacity='0';
+    });
+    count++;
+    if(count>=12){
+      clearInterval(iv);
+      setTimeout(()=>{ov.style.display='none';if(cb)cb();},380);
+    }
+  },110);
+};
+
+const _oldRenderCenter=renderCenterTable;
+renderCenterTable=function(tbl,hokm,mode,labels){
+  _oldRenderCenter(tbl,hokm,mode,labels);
+  let ca=document.getElementById('centerArea');
+  if(!document.getElementById('tablePotBadge')){
+    let pot=document.createElement('div');pot.id='tablePotBadge';
+    pot.style.cssText='position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:rgba(10,7,3,.88);border:1.5px solid #4fc3f7;color:#80d8ff;padding:2px 12px;border-radius:14px;font-size:12px;font-weight:bold;white-space:nowrap;box-shadow:0 0 12px rgba(0,176,255,.45)';
+    ca.parentNode.insertBefore(pot,ca);
+  }
+  let potAmt=isOffline?'رایگان':(currentBet*mode)+' 💎';
+  document.getElementById('tablePotBadge').innerHTML=`💎 بانک میز: ${potAmt}`;
+};
+
+const _oldRenderOffline=renderOffline;
+renderOffline=function(){
+  _oldRenderOffline();
+  let cPerHand=2;
+  document.getElementById('myTricks').innerHTML=`${offState.tricks[0]} دست (${offState.tricks[0]*cPerHand} ورق)`;
+  document.getElementById('oppTricks').innerHTML=`${offState.tricks[1]} دست (${offState.tricks[1]*cPerHand} ورق)`;
+};
+
+const _oldPlayCard=playCard;
+playCard=async function(idx){
+  playCardSnap();
+  return _oldPlayCard(idx);
+};
+
 (function(){
   const cv=document.createElement('canvas');
   cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60';
   document.body.appendChild(cv);
-  const cx=cv.getContext('2d');let W,H,flash=0,wasHokm=false;
+  const cx=cv.getContext('2d');let W,H,flash=0,wasHokm=false,bolts=[];
   function rsz(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
   window.addEventListener('resize',rsz);rsz();
 
-  function bolt(x1,y1,x2,y2,d){
-    if(d<4){cx.lineTo(x2,y2);return;}
-    let mx=(x1+x2)/2+(Math.random()-.5)*d,my=(y1+y2)/2+(Math.random()-.5)*d;
-    bolt(x1,y1,mx,my,d/2);bolt(mx,my,x2,y2,d/2);
+  function genBolt(x1,y1,x2,y2,disp){
+    let pts=[{x:x1,y:y1},{x:x2,y:y2}],br=[];
+    for(let s=0;s<6;s++){
+      let nxt=[];
+      for(let i=0;i<pts.length-1;i++){
+        let a=pts[i],b=pts[i+1],mx=(a.x+b.x)/2+(Math.random()-.5)*disp,my=(a.y+b.y)/2+(Math.random()-.5)*disp;
+        nxt.push(a,{x:mx,y:my});
+        if(s<4&&Math.random()<0.38){
+          let ang=Math.atan2(b.y-a.y,b.x-a.x)+(Math.random()-.5)*1.5,len=Math.hypot(b.x-a.x,b.y-a.y)*0.55;
+          br.push(genBolt(mx,my,mx+Math.cos(ang)*len,my+Math.sin(ang)*len,disp*0.5));
+        }
+      }
+      nxt.push(pts[pts.length-1]);pts=nxt;disp*=0.54;
+    }
+    return {pts,br};
+  }
+
+  function paintBolt(b,a,w){
+    cx.beginPath();cx.moveTo(b.pts[0].x,b.pts[0].y);
+    for(let i=1;i<b.pts.length;i++)cx.lineTo(b.pts[i].x,b.pts[i].y);
+    cx.strokeStyle=`rgba(0,176,255,${a*0.45})`;cx.shadowColor='#00e5ff';cx.shadowBlur=28;cx.lineWidth=w*5.5;cx.stroke();
+    cx.strokeStyle=`rgba(128,216,255,${a*0.9})`;cx.lineWidth=w*2.2;cx.stroke();
+    cx.strokeStyle=`rgba(255,255,255,${a})`;cx.lineWidth=w*0.95;cx.stroke();
+    for(let sub of b.br)paintBolt(sub,a*0.75,w*0.55);
   }
 
   function loop(){
@@ -394,28 +516,26 @@ function redeemCode(){let c=document.getElementById('promoCode').value.trim().to
     const r=el?el.getBoundingClientRect():null;
     const active=r&&r.width>10&&r.height>10;
 
-    if(active&&!wasHokm){flash=1;triggerShake();playThunderSound();}
+    if(active&&!wasHokm){
+      flash=1;triggerShake();playHokmThunder();
+      let tx=r.left+r.width/2,ty=r.top+r.height/2;
+      bolts=[];
+      for(let k=0;k<5;k++)bolts.push({b:genBolt(Math.random()*W,0,tx+(Math.random()-.5)*25,ty+(Math.random()-.5)*25,85),life:1});
+    }
     wasHokm=!!active;
 
     if(flash>0){
-      cx.fillStyle=`rgba(210,245,255,${flash*0.55})`;
-      cx.fillRect(0,0,W,H);
-      flash-=0.05;
+      cx.fillStyle=`rgba(220,248,255,${flash*0.65})`;cx.fillRect(0,0,W,H);
+      flash-=0.045;
     }
 
-    if(active){
-      cx.save();cx.globalCompositeOperation='lighter';cx.lineCap='round';
-      let tx=r.left+r.width/2,ty=r.top+r.height/2;
-      for(let k=0;k<4;k++){
-        if(Math.random()<0.85){
-          let sx=Math.random()*W;
-          cx.strokeStyle='rgba(0,229,255,0.6)';cx.shadowColor='#00e5ff';cx.shadowBlur=25;cx.lineWidth=6;
-          cx.beginPath();cx.moveTo(sx,0);bolt(sx,0,tx,ty,90);cx.stroke();
-          cx.strokeStyle='#ffffff';cx.lineWidth=2;
-          cx.beginPath();cx.moveTo(sx,0);bolt(sx,0,tx,ty,90);cx.stroke();
-        }
-      }
+    for(let i=bolts.length-1;i>=0;i--){
+      let item=bolts[i];
+      cx.save();cx.globalCompositeOperation='lighter';cx.lineCap='round';cx.lineJoin='round';
+      paintBolt(item.b,item.life,2.4);
       cx.restore();
+      item.life-=0.045;
+      if(item.life<=0)bolts.splice(i,1);
     }
     requestAnimationFrame(loop);
   }
@@ -423,4 +543,5 @@ function redeemCode(){let c=document.getElementById('promoCode').value.trim().to
 })();
 </script>
 </body>
+</html>
 </html>
