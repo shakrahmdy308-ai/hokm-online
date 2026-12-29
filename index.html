@@ -356,11 +356,20 @@ function generateDeck(){let d=new Array();for(let s of suits)for(let v of values
 function triggerShake(){let b=document.getElementById('mainBody');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
 
 function renderCard(c,cl,i,lb,ex,st,fan){
-  let vCode=c.v==='10'?'0':c.v,sCode=SUIT_CODE[c.s]||'S',base="https://deckofcardsapi.com";
-  let imgUrl=base+"/static/img/"+vCode+sCode+".png";
+  let isRed=(c.s==='♥️'||c.s==='♦️');
+  let col=isRed?'#ff5252':'#ffffff';
+  let glow=isRed?'0 0 6px rgba(255,23,68,.9),0 1px 3px #000':'0 0 6px rgba(0,229,255,.8),0 1px 3px #000';
   let tag=lb?`<span class="tag">${lb}</span>`:'';
   let styleAttr=fan?`style="${fan}"`:st;
-  return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}<img src="${imgUrl}"></div>`;
+  return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}
+    <div style="position:absolute;top:4px;left:5px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold">
+      <div style="font-size:15px">${c.v}</div><div style="font-size:13px">${c.s}</div>
+    </div>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;color:${col};text-shadow:${glow};pointer-events:none">${c.s}</div>
+    <div style="position:absolute;bottom:4px;right:5px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold;transform:rotate(180deg)">
+      <div style="font-size:15px">${c.v}</div><div style="font-size:13px">${c.s}</div>
+    </div>
+  </div>`;
 }
 function renderFanHand(hand){
   sortHand(hand);let t=hand.length;
