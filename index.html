@@ -689,6 +689,91 @@ function redeemCode(){let c=document.getElementById('promoCode').value.trim().to
   loop();
 })();
 </script>
+  <div class="modal" id="sevenWinModal">
+  <div class="box" style="border:2px solid #ffd54f;box-shadow:0 0 30px rgba(255,213,79,.65)">
+    <h3 style="color:#ffd54f;margin:0 0 10px">🏆 ۷ پر شد! برنده شدید</h3>
+    <button class="btn" style="background:linear-gradient(180deg,#ff1744,#b71c1c);color:#fff;border:1.5px solid #ffcdd2;box-shadow:0 0 18px rgba(255,23,68,.6)" onclick="stopAtSeven()">🔴 توقف بازی</button>
+    <button class="btn btn-green" onclick="continueToThirteen()">🟢 ادامه تا ۱۳ پر (+۱۰۰ 💎)</button>
+  </div>
+</div>
+
+<script>
+let askedSeven = false;
+
+function stopAtSeven(){
+  document.getElementById('sevenWinModal').style.display = 'none';
+  if(isOffline){
+    recordWin(1);
+    alert('🏆 تبریک! با ۷ پر برنده شدید و ۱ امتیاز گرفتید!');
+    location.reload();
+  } else if(roomId){
+    fetch(`${DB_URL}/rooms/${roomId}.json`, {
+      method: 'PATCH',
+      body: JSON.stringify({earlyStopBy: mySeat})
+    }).then(()=>{
+      let pr = (currentBet || 100) * 2;
+      changeGems(pr);
+      recordWin(1);
+      alert(`🏆 تبریک! با ۷ پر برنده شدید و +${pr} الماس گرفتید!`);
+      location.reload();
+    });
+  }
+}
+
+function continueToThirteen(){
+  document.getElementById('sevenWinModal').style.display = 'none';
+  if(isOffline && offState && offState.turn === 1) setTimeout(botTurn, 700);
+}
+
+// اتصال مستقیم به رندر بازی آفلاین تا هیچ‌وقت از دست نرود
+const _hookRenderOffline = renderOffline;
+renderOffline = function(){
+  _hookRenderOffline();
+  if(!offState || askedSeven) return;
+  if(offState.tricks[0] >= 7 && (offState.tricks[0] + offState.tricks[1] < 13)){
+    askedSeven = true;
+    setTimeout(()=>{
+      if(offState.tricks[1] === 0){
+        document.getElementById('sevenWinModal').style.display = 'flex';
+      } else {
+        stopAtSeven();
+      }
+    }, 450);
+  } else if(offState.tricks[1] >= 7 && (offState.tricks[0] + offState.tricks[1] < 13)){
+    askedSeven = true;
+    setTimeout(()=>{
+      alert('🤖 حریف به ۷ پر رسید و برنده شد!');
+      location.reload();
+    }, 450);
+  }
+};
+
+// اتصال به بازی آنلاین
+const _hookSyncGame = syncGame;
+syncGame = async function(){
+  if(isOffline || !roomId) return;
+  let res = await fetch(`${DB_URL}/rooms/${roomId}.json`), d = await res.json();
+  if(d && d.earlyStopBy !== undefined){
+    if(d.earlyStopBy !== mySeat){
+      alert('🏆 حریف به ۷ پر رسید و برنده شد!');
+      location.reload();
+    }
+    return;
+  }
+  await _hookSyncGame();
+  if(d && d.tricks && !askedSeven && (d.tricks[0] + d.tricks[1] < 13)){
+    let mt = mySeat % 2, ot = (mt + 1) % 2;
+    if(d.tricks[mt] >= 7){
+      askedSeven = true;
+      if(d.tricks[ot] === 0){
+        document.getElementById('sevenWinModal').style.display = 'flex';
+      } else {
+        stopAtSeven();
+      }
+    }
+  }
+};
+</script>
 </body>
 </html>
 <script>
