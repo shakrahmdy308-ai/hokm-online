@@ -357,58 +357,96 @@ function closeShop(){document.getElementById('shopModal').style.display='none';}
 function redeemCode(){let c=document.getElementById('promoCode').value.trim().toUpperCase();const codes={'GEM1000':1000,'GEM2500':2500,'GEM5000':5000,'GEM10000':10000};if(codes[c]){changeGems(codes[c]);alert(`🎉 ${codes[c]} الماس اضافه شد!`);document.getElementById('promoCode').value='';closeShop();}else alert('کد نامعتبر است!');}
 (function(){
   const cv=document.createElement('canvas');
-  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15';
+  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
   document.body.appendChild(cv);
-  const cx=cv.getContext('2d');let W,H,sparks=[];
+  const cx=cv.getContext('2d');let W,H,sparks=[],flash=0,wasHokm=false;
   function rsz(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
   window.addEventListener('resize',rsz);rsz();
 
-  function createLightning(x1,y1,x2,y2,disp,branchChance){
-    let pts=[{x:x1,y:y1},{x:x2,y:y2}];
-    let branches=[];
-    for(let step=0;step<5;step++){
+  function makeBolt(x1,y1,x2,y2,disp,branchProb){
+    let pts=[{x:x1,y:y1},{x:x2,y:y2}],branches=[];
+    for(let s=0;s<6;s++){
       let next=[];
       for(let i=0;i<pts.length-1;i++){
         let a=pts[i],b=pts[i+1];
         let mx=(a.x+b.x)/2+(Math.random()-.5)*disp;
         let my=(a.y+b.y)/2+(Math.random()-.5)*disp;
         next.push(a,{x:mx,y:my});
-        if(step<3 && Math.random()<branchChance){
-          let ang=Math.atan2(b.y-a.y,b.x-a.x)+(Math.random()-.5)*1.4;
-          let len=Math.hypot(b.x-a.x,b.y-a.y)*(0.55+Math.random()*0.35);
-          branches.push(createLightning(mx,my,mx+Math.cos(ang)*len,my+Math.sin(ang)*len,disp*0.5,0.15));
+        if(s<4 && Math.random()<branchProb){
+          let ang=Math.atan2(b.y-a.y,b.x-a.x)+(Math.random()-.5)*1.5;
+          let len=Math.hypot(b.x-a.x,b.y-a.y)*(0.5+Math.random()*0.4);
+          branches.push(makeBolt(mx,my,mx+Math.cos(ang)*len,my+Math.sin(ang)*len,disp*0.5,0.2));
         }
       }
-      next.push(pts[pts.length-1]);
-      pts=next;
-      disp*=0.52;
+      next.push(pts[pts.length-1]);pts=next;disp*=0.54;
     }
     return {pts,branches};
   }
 
-  function renderBolt(bolt,alpha,width){
+  function drawBolt(bolt,alpha,w){
     if(!bolt||!bolt.pts.length)return;
-    cx.beginPath();
-    cx.moveTo(bolt.pts[0].x,bolt.pts[0].y);
+    cx.beginPath();cx.moveTo(bolt.pts[0].x,bolt.pts[0].y);
     for(let i=1;i<bolt.pts.length;i++)cx.lineTo(bolt.pts[i].x,bolt.pts[i].y);
+    cx.strokeStyle=`rgba(41,121,255,${alpha*0.4})`;cx.shadowColor='#00e5ff';cx.shadowBlur=30;cx.lineWidth=w*5;cx.stroke();
+    cx.strokeStyle=`rgba(0,229,255,${alpha*0.85})`;cx.lineWidth=w*2.2;cx.stroke();
+    cx.strokeStyle=`rgba(255,255,255,${alpha})`;cx.lineWidth=w*0.9;cx.stroke();
+    for(let br of bolt.branches)drawBolt(br,alpha*0.75,w*0.55);
+  }
 
-    // لایه بیرونی هاله بنفش و آبی الکتریکی
-    cx.strokeStyle=`rgba(61,90,254,${alpha*0.45})`;
-    cx.shadowColor='#00e5ff';
-    cx.shadowBlur=24;
-    cx.lineWidth=width*4.2;
-    cx.stroke();
+  function loop(){
+    cx.clearRect(0,0,W,H);
+    const el=document.querySelector('.hokm-fire');
+    const r=el?el.getBoundingClientRect():null;
+    const active=r && r.width>10 && r.height>10;
 
-    // لایه میانی فیروزه‌ای درخشان
-    cx.strokeStyle=`rgba(0,229,255,${alpha*0.85})`;
-    cx.lineWidth=width*2;
-    cx.stroke();
+    if(active && !wasHokm){flash=0.65;triggerShake();}
+    wasHokm=!!active;
 
-    // مغز سفید خالص صاعقه
-    cx.strokeStyle=`rgba(255,255,255,${alpha})`;
-    cx.lineWidth=width*0.85;
-    cx.stroke();
+    if(flash>0){
+      cx.fillStyle=`rgba(180,240,255,${flash*0.35})`;
+      cx.fillRect(0,0,W,H);
+      flash-=0.06;
+    }
 
+    if(active){
+      cx.save();cx.globalCompositeOperation='lighter';cx.lineCap='round';cx.lineJoin='round';
+      let tx=r.left+r.width/2,ty=r.top+r.height/2;
+      // ۳ آذرخش عظیم از گوشه‌های بالای صفحه تا روی کارت حکم
+      for(let k=0;k<3;k++){
+        if(Math.random()<0.85){
+          let sx=Math.random()*W;
+          let b=makeBolt(sx,0,tx+(Math.random()-.5)*30,ty+(Math.random()-.5)*30,75,0.45);
+          drawBolt(b,0.95,2.2);
+        }
+      }
+      // صاعقه‌های فرعی از کارت حکم به اطراف صفحه
+      for(let k=0;k<2;k++){
+        if(Math.random()<0.7){
+          let ang=Math.random()*Math.PI*2;
+          let b2=makeBolt(tx,ty,tx+Math.cos(ang)*220,ty+Math.sin(ang)*220,45,0.35);
+          drawBolt(b2,0.8,1.4);
+        }
+      }
+      cx.restore();
+      for(let i=0;i<5;i++){
+        sparks.push({x:tx+(Math.random()-.5)*40,y:ty+(Math.random()-.5)*40,vx:(Math.random()-.5)*9,vy:(Math.random()-.5)*9-2,l:1});
+      }
+    }
+
+    for(let i=sparks.length-1;i>=0;i--){
+      let p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.2;p.l-=0.05;
+      if(p.l<=0){sparks.splice(i,1);continue;}
+      cx.save();cx.globalCompositeOperation='lighter';
+      cx.fillStyle=`rgba(220,252,255,${p.l})`;cx.shadowColor='#00e5ff';cx.shadowBlur=10;
+      cx.beginPath();cx.arc(p.x,p.y,2,0,Math.PI*2);cx.fill();cx.restore();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
     for(let br of bolt.branches)renderBolt(br,alpha*0.75,width*0.55);
   }
 
