@@ -545,3 +545,113 @@ playCard=async function(idx){
 </body>
 </html>
 </html>
+<script>
+let waitSec = 60, waitIv = null;
+
+// انتخاب هوشمندانه کارت برای ربات حرفه‌ای
+function pickProBotCard(hand, tbl, ls, hokm, seat, mode){
+  let pc = Object.keys(tbl).length;
+  // اگر ربات شروع‌کننده دست است: تک یا شاه غیرحکم یا بزرگ‌ترین کارت را می‌اندازد
+  if(pc === 0){
+    let aces = hand.map((c,i)=>({c,i})).filter(x=>x.c.v==='A' && x.c.s!==hokm);
+    if(aces.length) return aces[0].i;
+    let kings = hand.map((c,i)=>({c,i})).filter(x=>x.c.v==='K' && x.c.s!==hokm);
+    if(kings.length) return kings[0].i;
+    return hand.length - 1;
+  }
+
+  let lsuit = tbl[ls].s;
+  let winSeat = decideWinner(tbl, lsuit, hokm, mode);
+  let partnerWins = (mode === 4) && (winSeat % 2 === seat % 2);
+  let sameSuit = hand.map((c,i)=>({c,i})).filter(x=>x.c.s === lsuit);
+
+  // اگر هم‌خال دارد
+  if(sameSuit.length){
+    sameSuit.sort((a,b)=>power[a.c.v]-power[b.c.v]);
+    if(partnerWins) return sameSuit[0].i; // یار برده است، کارت کوچک رد می‌کند
+    let curMax = Math.max(...Object.values(tbl).filter(c=>c.s===lsuit).map(c=>power[c.v]));
+    let hasHokmOnTable = Object.values(tbl).some(c=>c.s===hokm && lsuit!==hokm);
+    let bigger = sameSuit.find(x=>power[x.c.v] > curMax);
+    if(!hasHokmOnTable && bigger) return bigger.i; // با کمترین کارت برنده دست را می‌گیرد
+    return sameSuit[0].i; // نمی‌تواند ببرد، کوچک‌ترین را می‌اندازد
+  }
+
+  // اگر هم‌خال ندارد
+  let nonHokm = hand.map((c,i)=>({c,i})).filter(x=>x.c.s !== hokm).sort((a,b)=>power[a.c.v]-power[b.c.v]);
+  if(partnerWins && nonHokm.length) return nonHokm[0].i; // یار برده، حکم نمی‌سوزاند
+
+  let hokms = hand.map((c,i)=>({c,i})).filter(x=>x.c.s === hokm).sort((a,b)=>power[a.c.v]-power[b.c.v]);
+  if(hokms.length){
+    let maxHokm = Math.max(0, ...Object.values(tbl).filter(c=>c.s===hokm).map(c=>power[c.v]));
+    let winHokm = hokms.find(x=>power[x.c.v] > maxHokm);
+    if(winHokm) return winHokm.i; // با کوچک‌ترین حکم لازم می‌برد
+  }
+  return nonHokm.length ? nonHokm[0].i : 0; // کوچک‌ترین کارت غیرحکم را رد می‌کند
+}
+
+const _baseStartOnline = startOnlineUI;
+startOnlineUI = function(m){
+  _baseStartOnline(m);
+  if(mySeat === 0){
+    waitSec = 60;
+    if(waitIv) clearInterval(waitIv);
+    waitIv = setInterval(async ()=>{
+      if(isOffline || !roomId){ clearInterval(waitIv); return; }
+      waitSec--;
+      let res = await fetch(`${DB_URL}/rooms/${roomId}.json`);
+      let d = await res.json();
+      if(!d || d.status !== 'waiting'){ clearInterval(waitIv); return; }
+      document.getElementById('turnInfo').innerText = `⏳ کد ${roomId} (${d.joined} از ${d.mode} نفر) | ورود ربات تا ${waitSec} ثانیه دیگر...`;
+      if(waitSec <= 0){
+        clearInterval(waitIv);
+        await fetch(`${DB_URL}/rooms/${roomId}.json`, {
+          method: 'PATCH',
+          body: JSON.stringify({realPlayers: d.joined, joined: d.mode, status: 'selecting_hokm', hasBot: true})
+        });
+      }
+    }, 1000);
+  }
+};
+
+// اجرای نوبت ربات‌های حرفه‌ای روی صندلی‌های خالی
+let botBusy = false;
+setInterval(async ()=>{
+  if(isOffline || !roomId || mySeat !== 0 || botBusy) return;
+  let res = await fetch(`${DB_URL}/rooms/${roomId}.json`);
+  let d = await res.json();
+  if(!d || !d.hasBot || d.status !== 'playing') return;
+  let realCount = d.realPlayers || 1;
+  if(d.turn >= realCount && d.turn < d.mode){
+    botBusy = true;
+    setTimeout(async ()=>{
+      try{
+        let s = d.turn, bh = d.hands[s] || [], tbl = d.table || {}, ls = Object.keys(tbl).length===0 ? s : d.leadSeat;
+        let pi = pickProBotCard(bh, tbl, ls, d.hokm, s, d.mode);
+        tbl[s] = bh.splice(pi, 1)[0];
+        let nt = (s + 1) % d.mode;
+        if(Object.keys(tbl).length === d.mode){
+          let ws = decideWinner(tbl, tbl[ls].s, d.hokm, d.mode);
+          let tr = d.tricks; tr[ws % 2] += 1;
+          await fetch(`${DB_URL}/rooms/${roomId}.json`, {
+            method: 'PATCH',
+            body: JSON.stringify({[`hands/${s}`]: bh, table: tbl, tricks: tr, turn: -1, leadSeat: ls})
+          });
+          setTimeout(async ()=>{
+            await fetch(`${DB_URL}/rooms/${roomId}.json`, {
+              method: 'PATCH',
+              body: JSON.stringify({table: {}, turn: ws, leadSeat: ws})
+            });
+            botBusy = false;
+          }, 1500);
+        } else {
+          await fetch(`${DB_URL}/rooms/${roomId}.json`, {
+            method: 'PATCH',
+            body: JSON.stringify({[`hands/${s}`]: bh, table: tbl, turn: nt, leadSeat: ls})
+          });
+          botBusy = false;
+        }
+      }catch(e){ botBusy = false; }
+    }, 850);
+  }
+}, 1400);
+   </script>
