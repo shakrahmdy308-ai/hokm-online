@@ -675,7 +675,6 @@ async function redeemCode(){
       btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
       return alert('❌ این تراکنش قبلاً استفاده شده است!');
     }
-
     let tronApi = 'https://apilist.' + 'https://tronscanapi.com' + encodeURIComponent(tx);
     let apiRes = await fetch(tronApi);
     let info = await apiRes.json();
@@ -684,7 +683,6 @@ async function redeemCode(){
       btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
       return alert('⏳ تراکنش هنوز در شبکه تایید نشده یا اشتباه است! ۳۰ ثانیه دیگر دوباره بزنید.');
     }
-
     const MY_WALLET = "TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7";
     const USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
     let transfers = info.trc20TransferInfo || new Array();
