@@ -173,6 +173,11 @@ input,select{padding:9px;border-radius:16px;border:1.5px solid #d4af37;width:92%
       <div style="color:#81c784;font-weight:bold;margin-bottom:3px">آدرس پرداخت تتر (USDT - شبکه TRC20):</div>
       <div style="color:#fff;font-family:monospace">TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7</div>
       <button class="btn btn-sm btn-green" style="margin-top:5px" onclick="copyUSDT()">📋 کپی آدرس تتر</button>
+            <div style="margin-top:8px;border-top:1px dashed #4caf50;padding-top:7px">
+        <div style="color:#ffd54f;font-size:11px;margin-bottom:4px">⚡ پس از واریز، کد تراکنش (TxID / Hash) را برای شارژ آنی وارد کنید:</div>
+        <input type="text" id="txHashInput" placeholder="کد پیگیری تراکنش (TxID) را اینجا بچسبانید" style="font-size:11px;padding:7px">
+        <button class="btn btn-sm btn-green" id="verifyTxBtn" onclick="verifyUSDTAuto()">⚡ تایید خودکار و دریافت فوری الماس</button>
+            </div>
     </div>
     <input type="text" id="promoCode" placeholder="کد شارژ الماس را وارد کنید"><br>
     <button class="btn btn-sm btn-green" onclick="redeemCode()">ثبت کد شارژ</button>
