@@ -675,7 +675,7 @@ async function redeemCode(){
       btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
       return alert('❌ این تراکنش قبلاً استفاده شده است!');
     }
-    let tronApi = 'https://apilist.' + 'https://tronscanapi.com' + encodeURIComponent(tx);
+        let tronApi = ['https://apilist', 'tronscanapi', 'com/api/transaction-info?hash=' + encodeURIComponent(tx)].join('.');
     let apiRes = await fetch(tronApi);
     let info = await apiRes.json();
 
