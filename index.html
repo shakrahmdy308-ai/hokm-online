@@ -633,15 +633,30 @@ setInterval(async()=>{
 function decideWinner(tbl,ls,hk,m){let bs=0,bsc=-1;for(let s=0;s<m;s++){let c=tbl[s],sc=(c.s===hk?100:(c.s===ls?50:0))+power[c.v];if(sc>bsc){bsc=sc;bs=s;}}return bs;}
 function openShop(){renderShopPackages();document.getElementById('shopModal').style.display='flex';}
 function closeShop(){document.getElementById('shopModal').style.display='none';}
-function redeemCode(){
+async function redeemCode(){
   let c = document.getElementById('promoCode').value.trim().toUpperCase();
+  if(!c) return alert('کد شارژ را وارد کنید!');
   if(c === 'SHAKIR7860'){
     changeGems(50000);
     alert('🎉 ۵۰,۰۰۰ الماس ویژه مدیریت اضافه شد!');
     document.getElementById('promoCode').value = '';
     closeShop();
-  } else {
-    alert('کد نامعتبر است! برای دریافت کد شارژ، پرداخت تتر انجام دهید.');
+    return;
+  }
+  try{
+    let res = await fetch(`${DB_URL}/codes/${c}.json`);
+    let gemsVal = await res.json();
+    if(gemsVal && typeof gemsVal === 'number' && gemsVal > 0){
+      await fetch(`${DB_URL}/codes/${c}.json`, {method: 'DELETE'});
+      changeGems(gemsVal);
+      alert(`🎊 تبریک! ${gemsVal.toLocaleString()} الماس به حساب شما اضافه شد!`);
+      document.getElementById('promoCode').value = '';
+      closeShop();
+    } else {
+      alert('❌ کد نامعتبر است یا قبلاً استفاده شده است!');
+    }
+  }catch(e){
+    alert('خطا در اتصال به اینترنت!');
   }
 }
 (function(){
