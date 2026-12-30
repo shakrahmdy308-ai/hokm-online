@@ -663,6 +663,61 @@ async function redeemCode(){
   }catch(e){
     alert('خطا در اتصال به اینترنت!');
   }
+  async function verifyUSDTAuto(){
+  let tx = document.getElementById('txHashInput').value.trim();
+  if(tx.length < 40) return alert('❌ کد پیگیری تراکنش (TxID) معتبر نیست! کل کد ۶۴ رقمی را کپی کنید.');
+  let btn = document.getElementById('verifyTxBtn');
+  btn.disabled = true; btn.innerText = '⏳ در حال بررسی بلاک‌چین...';
+
+  try{
+    let usedRes = await fetch(`${DB_URL}/used_tx/${tx}.json`);
+    if(await usedRes.json()){
+      btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
+      return alert('❌ این تراکنش قبلاً استفاده شده است!');
+    }
+
+    let tronApi = 'https://apilist.' + 'https://tronscanapi.com' + encodeURIComponent(tx);
+    let apiRes = await fetch(tronApi);
+    let info = await apiRes.json();
+
+    if(!info || info.contractRet !== 'SUCCESS'){
+      btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
+      return alert('⏳ تراکنش هنوز در شبکه تایید نشده یا اشتباه است! ۳۰ ثانیه دیگر دوباره بزنید.');
+    }
+
+    const MY_WALLET = "TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7";
+    const USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    let transfers = info.trc20TransferInfo || new Array();
+    let validTransfer = transfers.find(t => t.to_address === MY_WALLET && t.contract_address === USDT_CONTRACT);
+
+    if(!validTransfer){
+      btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
+      return alert('❌ این واریز به کیف پول این بازی انجام نشده است!');
+    }
+
+    let usdtAmount = parseFloat(validTransfer.amount_str) / 1000000;
+    let gemsToAdd = 0;
+    if(usdtAmount >= 14.5) gemsToAdd = 10000;
+    else if(usdtAmount >= 9.5) gemsToAdd = 5000;
+    else if(usdtAmount >= 5.5) gemsToAdd = 2500;
+    else if(usdtAmount >= 2.8) gemsToAdd = 1000;
+    else gemsToAdd = Math.floor(usdtAmount * 300);
+
+    if(gemsToAdd <= 0){
+      btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
+      return alert('❌ مبلغ واریزی کمتر از حداقل بسته (۳ تتر) است!');
+    }
+
+    await fetch(`${DB_URL}/used_tx/${tx}.json`, {method: 'PUT', body: JSON.stringify({usdt: usdtAmount, gems: gemsToAdd, date: new Date().toISOString()})});
+    changeGems(gemsToAdd);
+    document.getElementById('txHashInput').value = '';
+    alert(`🎊 تایید شد! واریز ${usdtAmount} تتر شما تایید شد و ${gemsToAdd.toLocaleString()} الماس به حسابتان اضافه گردید!`);
+    closeShop();
+  }catch(e){
+    alert('⚠️ خطا در ارتباط با شبکه ترون! لطفاً اینترنت خود را بررسی کرده و دوباره بزنید.');
+  }
+  btn.disabled = false; btn.innerText = '⚡ تایید خودکار و دریافت فوری الماس';
+  }
 }
 (function(){
   const cv=document.createElement('canvas');
