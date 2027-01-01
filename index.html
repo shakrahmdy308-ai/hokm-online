@@ -1064,3 +1064,16 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js');
 }
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
+<style>
+  html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
+</style>
+<script>
+  if (!navigator.onLine) {
+    document.querySelectorAll('iframe').forEach(el => el.style.display = 'none');
+  }
+</script>
