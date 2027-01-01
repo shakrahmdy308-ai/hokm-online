@@ -217,4 +217,202 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <button class="btn btn-sm" style="color:#c62828" onclick="setHokm('♦️')">♦️ خشت</button>
     <button class="btn btn-sm" onclick="setHokm('♣️')">♣️ گشنیز</button>
   </div>
+  <div id="tablePotBadge" style="margin:2px auto;background:rgba(10,7,3,.88);border:1.5px solid #4fc3f7;color:#80d8ff;padding:2px 12px;border-radius:14px;font-size:11px;font-weight:bold">💎 بانک میز: رایگان</div>
+  <div class="center-area" id="centerArea"></div>
 
+  <div class="taunt-bar">
+    <button class="taunt-btn" onclick="sendTaunt('⚡ حکم بریدم!')">⚡ حکم!</button>
+    <button class="taunt-btn" onclick="sendTaunt('😱 عجب دستی!')">😱 عجب دستی!</button>
+    <button class="taunt-btn" onclick="sendTaunt('👏 آفرین!')">👏 آفرین</button>
+    <button class="taunt-btn" onclick="sendTaunt('⏳ زود باش!')">⏳ زود باش</button>
+  </div>
+
+  <div>
+    <div class="fan-hand" id="playerHand" dir="ltr"></div>
+    <div class="seat-box" style="margin-top:-8px">
+      <div class="avatar" id="mySeatAvatar"><span class="crown-top" id="myCrown" style="display:none">👑</span>🤴</div>
+      <div class="name-plate">شما<br><b style="color:#ffd700" id="myTricks">0/13 پر (0 ورق)</b> ⭐</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="rankModal"><div class="box"><h3>🏆 نشان‌های رتبه</h3><div class="rank-grid" id="rankGrid"></div><button class="btn btn-sm" onclick="document.getElementById('rankModal').style.display='none'">بستن</button></div></div>
+
+<div class="modal" id="spinModal">
+  <div class="box">
+    <h3 style="color:#ffd54f;margin-top:0">🎡 گردونه شانس روزانه</h3>
+    <canvas id="wheelCanvas" width="200" height="200" style="border-radius:50%;border:3px solid #ffd54f;margin:8px auto;display:block;transition:transform 4s cubic-bezier(.15,.85,.2,1)"></canvas>
+    <button class="btn btn-green" id="spinNowBtn" onclick="spinRoyalWheel()">🎰 چرخش رایگان امروز</button>
+    <button class="btn btn-sm" onclick="document.getElementById('spinModal').style.display='none'">بستن</button>
+  </div>
+</div>
+
+<div class="modal" id="avatarModal"><div class="box"><h3>🎭 انتخاب چهره سلطنتی</h3><div id="avList" style="display:flex;justify-content:center;gap:8px;margin:10px 0"></div><button class="btn btn-sm btn-green" onclick="document.getElementById('avatarModal').style.display='none'">تایید</button></div></div>
+
+<div class="modal" id="leaderModal"><div class="box"><h3>🏆 تالار افتخارات و برترین‌ها</h3><div id="leaderList" style="text-align:right;font-size:13px;margin:10px 0"></div><button class="btn btn-sm" onclick="document.getElementById('leaderModal').style.display='none'">بستن</button></div></div>
+
+<div class="modal" id="shopModal">
+  <div class="box">
+    <h3>🛒 فروشگاه بین‌المللی الماس</h3>
+    <select id="currencySelect" onchange="renderShopPackages()">
+      <option value="AUTO">🌍 نمایش قیمت به واحد پول کشور شما</option>
+      <option value="USD">🇺🇸 دلار آمریکا (USD)</option><option value="AFN">🇦🇫 افغانی (AFN)</option><option value="IRT">🇮🇷 تومان ایران (IRT)</option>
+      <option value="EUR">🇪🇺 یورو اروپا (EUR)</option><option value="GBP">🇬🇧 پوند انگلیس (GBP)</option><option value="TRY">🇹🇷 لیر ترکیه (TRY)</option>
+      <option value="AED">🇦🇪 درهم امارات (AED)</option><option value="PKR">🇵🇰 روپیه پاکستان (PKR)</option><option value="TJS">🇹🇯 سامانی تاجیکستان (TJS)</option>
+    </select>
+    <div id="packagesList"></div>
+    <div class="usdt-box">
+      <div style="color:#81c784;font-weight:bold;margin-bottom:3px">آدرس پرداخت تتر (USDT - شبکه TRC20):</div>
+      <div style="color:#fff;font-family:monospace">TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7</div>
+      <button class="btn btn-sm btn-green" style="margin-top:5px" onclick="copyUSDT()">📋 کپی آدرس تتر</button>
+            <div style="margin-top:8px;border-top:1px dashed #4caf50;padding-top:7px">
+        <div style="color:#ffd54f;font-size:11px;margin-bottom:4px">⚡ پس از واریز، کد تراکنش (TxID / Hash) را برای شارژ آنی وارد کنید:</div>
+        <input type="text" id="txHashInput" placeholder="کد پیگیری تراکنش (TxID) را اینجا بچسبانید" style="font-size:11px;padding:7px">
+        <button class="btn btn-sm btn-green" id="verifyTxBtn" onclick="verifyUSDTAuto()">⚡ تایید خودکار و دریافت فوری الماس</button>
+            </div>
+    </div>
+    <input type="text" id="promoCode" placeholder="کد شارژ الماس را وارد کنید"><br>
+    <button class="btn btn-sm btn-green" onclick="redeemCode()">ثبت کد شارژ</button>
+    <button class="btn btn-sm" onclick="closeShop()">بستن</button>
+  </div>
+</div>
+<script>
+const DB_HOST="hokm-online-87800-default-rtdb";
+const DB_URL="https://"+DB_HOST+".firebaseio.com";
+let roomId=null,mySeat=0,maxPlayers=2,isOffline=false,offState=null,lastTableCount=0,currentBet=100;
+
+if(!localStorage.getItem('hokm_vip_v4')){
+  localStorage.setItem('hokm_gems','300');
+  localStorage.setItem('hokm_wins','0');
+  localStorage.setItem('hokm_vip_v4','1');
+}
+let myGems=parseInt(localStorage.getItem('hokm_gems')||'300');
+let myWins=parseInt(localStorage.getItem('hokm_wins')||'0');
+let myAvatar=localStorage.getItem('hokm_avatar')||'🤴';
+
+let soundOn=true,musicTimer=null,audioCtx=null;
+const AC=window.AudioContext||window.webkitAudioContext;
+function getAC(){if(!audioCtx&&AC)audioCtx=new AC();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('soundBtn').innerText=soundOn?'🔊':'🔇';
+  if(soundOn)startCasinoMusic();else if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+}
+
+function playCardSnap(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),buf=ac.createBuffer(1,ac.sampleRate*0.1,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.022));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1900;
+    let gn=ac.createGain();gn.gain.setValueAtTime(0.5,ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.1);
+    src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
+  }catch(e){}
+}
+
+function playHokmThunder(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),dur=1.6,buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*0.42));
+    let src=ac.createBufferSource();src.buffer=buf;
+    let flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.setValueAtTime(1150,ac.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(75,ac.currentTime+dur);
+    let gn=ac.createGain();gn.gain.setValueAtTime(1,ac.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+dur);
+    src.connect(flt);flt.connect(gn);gn.connect(ac.destination);src.start();
+  }catch(e){}
+}
+
+function playAceGong(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(140,ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(45,ac.currentTime+0.45);
+    gn.gain.setValueAtTime(0.7,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.48);
+    osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.5);
+  }catch(e){}
+}
+
+function playWinPointSound(){
+  if(!soundOn)return;
+  try{
+    let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+    osc.type='triangle';osc.frequency.setValueAtTime(587,ac.currentTime);
+    osc.frequency.setValueAtTime(880,ac.currentTime+0.12);
+    gn.gain.setValueAtTime(0.3,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+0.35);
+    osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.38);
+  }catch(e){}
+}
+
+function startCasinoMusic(){
+  if(musicTimer||!soundOn)return;
+  const notes=new Array(261.6,329.6,392.0,493.9,392.0,329.6,293.7,349.2,440.0,349.2);
+  let step=0;
+  musicTimer=setInterval(()=>{
+    if(!soundOn)return;
+    try{
+      let ac=getAC(),osc=ac.createOscillator(),gn=ac.createGain();
+      osc.type='sine';osc.frequency.value=notes[step%notes.length];
+      gn.gain.setValueAtTime(0.03,ac.currentTime);gn.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.55);
+      osc.connect(gn);gn.connect(ac.destination);osc.start();osc.stop(ac.currentTime+0.58);step++;
+    }catch(e){}
+  },650);
+}
+document.addEventListener('click',()=>{if(soundOn&&!musicTimer)startCasinoMusic();},{once:true});
+const RANKS=new Array(
+  {wins:10,html:'🥉'},{wins:20,html:'🥈'},{wins:30,html:'🥇'},{wins:40,html:'👑'},
+  {wins:50,html:'🤍💎'},{wins:60,html:'💎'},{wins:70,html:'❤️💎'},{wins:80,html:'🖤💎'},
+  {wins:90,html:'<span class="rk-fire">🔥💎</span>'},{wins:100,html:'<span class="rk-fire">👑🔥💎</span>'},
+  {wins:150,html:'<span class="rk-sparkle">🖤👑✨</span>'},{wins:250,html:'<span class="rk-sparkle">🤍👑✨</span>'},
+  {wins:500,html:'<span class="rk-sparkle">🌓👑✨</span>'}
+);
+
+function getCurrentRankHTML(w){let h='🎖️';for(let r of RANKS){if(w>=r.wins)h=r.html;}return h;}
+function updateWalletUI(){
+  document.getElementById('gemCount').innerText=myGems;
+  document.getElementById('winCount').innerText=myWins;
+  document.getElementById('rankIcon').innerHTML=getCurrentRankHTML(myWins);
+  let avEl=document.getElementById('mySeatAvatar');
+  if(avEl)avEl.innerHTML=`<span class="crown-top" id="myCrown" style="display:${avEl.querySelector('#myCrown')?.style.display||'none'}">👑</span>${myAvatar}`;
+}
+updateWalletUI();
+
+function recordWin(pts){
+  let o=getCurrentRankHTML(myWins);myWins+=(pts||1);localStorage.setItem('hokm_wins',myWins);updateWalletUI();
+  if(getCurrentRankHTML(myWins)!==o){alert("🎊 نشان رتبه جدید باز شد!");openRanks();}
+}
+function openRanks(){
+  let h='';for(let r of RANKS){h+=`<div class="rank-cell ${myWins>=r.wins?'unlocked':''}"><div style="font-size:18px">${r.html}</div><div style="margin-top:3px;color:#ffd700">${r.wins} 🏆</div></div>`;}
+  document.getElementById('rankGrid').innerHTML=h;document.getElementById('rankModal').style.display='flex';
+}
+function changeGems(n){myGems+=n;localStorage.setItem('hokm_gems',myGems);updateWalletUI();}
+function copyUSDT(){navigator.clipboard.writeText("TLqnHZWBcEcv8BZQAoTpcANnuu2NEWMsu7");alert("✅ آدرس تتر کپی شد!");}
+function detectUserCurrency(){let tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';if(tz.includes('Kabul'))return'AFN';if(tz.includes('Tehran'))return'IRT';if(tz.includes('Europe'))return'EUR';return'USD';}
+function renderShopPackages(){
+  let s=document.getElementById('currencySelect').value,c=s==='AUTO'?detectUserCurrency():s;
+  const rates={USD:{r:1,n:'دلار'},AFN:{r:67,n:'افغانی'},IRT:{r:80000,n:'تومان'},EUR:{r:.92,n:'یورو'},GBP:{r:.79,n:'پوند'},TRY:{r:35,n:'لیر'},AED:{r:3.67,n:'درهم'},PKR:{r:278,n:'روپیه'},TJS:{r:10.9,n:'سامانی'}};
+  const pkgs=new Array({g:'1,000',u:3},{g:'2,500',u:6},{g:'5,000',u:10},{g:'10,000',u:15});
+  let info=rates[c]||rates.USD,html='';
+  for(let p of pkgs){let lv=Math.round(p.u*info.r).toLocaleString(),ls=c==='USD'?`$${p.u}`:`${lv} ${info.n}`;html+=`<div class="pkg-item"><span>💎 <b>${p.g} الماس</b></span><span><b>${p.u} تتر</b> (${ls})</span></div>`;}
+  document.getElementById('packagesList').innerHTML=html;
+}
+function selectBet(a,el){currentBet=a;document.querySelectorAll('.bet-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function checkAndDeductBet(b){if(myGems<b){alert(`حداقل ${b} الماس لازم است!`);openShop();return false;}changeGems(-b);return true;}
+
+const AVATARS=new Array('🤴','👸','🦁','🐺','🐉','🦅');
+function openAvatarPicker(){
+  document.getElementById('avList').innerHTML=AVATARS.map(a=>`<div onclick="pickAvatar('${a}')" style="font-size:26px;padding:6px;border-radius:50%;border:2px solid ${a===myAvatar?'#ffd54f':'#555'};cursor:pointer">${a}</div>`).join('');
+  document.getElementById('avatarModal').style.display='flex';
+}
+function pickAvatar(a){myAvatar=a;localStorage.setItem('hokm_avatar',a);updateWalletUI();openAvatarPicker();}
+
+const PRIZES=new Array(50,100,150,250,350,500);let wheelDeg=0;
+function openWheelModal(){
+  document.getElementById('spinModal').style.display='flex';
+  const cv=document.getElementById('wheelCanvas'),cx=cv.getContext('2d'),cols=new Array('#8e24aa','#1e88e5','#43a047','#fb8c00','#e53935','#ffb300'),arc=(Math.PI*2)/PRIZES.length;
+  cx.clearRect(0,0,200,200);
