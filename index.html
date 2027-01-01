@@ -434,3 +434,199 @@ function openAvatarPicker(){
   document.getElementById('avList').innerHTML=AVATARS.map(a=>`<div onclick="pickAvatar('${a}')" style="font-size:26px;padding:6px;border-radius:50%;border:2px solid ${a===myAvatar?'#ffd54f':'#555'};cursor:pointer">${a}</div>`).join('');
   document.getElementById('avatarModal').style.display='flex';
 }
+  function pickAvatar(a){myAvatar=a;localStorage.setItem('hokm_avatar',a);updateWalletUI();openAvatarPicker();}
+
+const PRIZES=new Array(50,100,150,250,350,500);let wheelDeg=0;
+function openWheelModal(){
+  document.getElementById('spinModal').style.display='flex';
+  const cv=document.getElementById('wheelCanvas'),cx=cv.getContext('2d'),cols=new Array('#8e24aa','#1e88e5','#43a047','#fb8c00','#e53935','#ffb300'),arc=(Math.PI*2)/PRIZES.length;
+  cx.clearRect(0,0,200,200);
+  for(let i=0;i<PRIZES.length;i++){
+    cx.beginPath();cx.moveTo(100,100);cx.arc(100,100,96,i*arc,(i+1)*arc);cx.fillStyle=cols[i];cx.fill();cx.strokeStyle='#ffd54f';cx.stroke();
+    cx.save();cx.translate(100,100);cx.rotate(i*arc+arc/2);cx.fillStyle='#fff';cx.font='bold 13px Tahoma';cx.textAlign='right';cx.fillText(PRIZES[i]+' 💎',85,4);cx.restore();
+  }
+}
+function spinRoyalWheel(){
+  const today=new Date().toDateString();
+  if(localStorage.getItem('hokm_last_spin')===today)return alert('⏳ چرخش رایگان امروز استفاده شده است! فردا برگردید.');
+  const idx=Math.floor(Math.random()*PRIZES.length),seg=360/PRIZES.length;
+  wheelDeg+=1440+(360-(idx*seg+seg/2)-90);
+  document.getElementById('wheelCanvas').style.transform=`rotate(${wheelDeg}deg)`;
+  document.getElementById('spinNowBtn').disabled=true;
+  setTimeout(()=>{localStorage.setItem('hokm_last_spin',today);changeGems(PRIZES[idx]);playWinPointSound();alert(`🎊 تبریک! ${PRIZES[idx]} الماس رایگان برنده شدید!`);document.getElementById('spinNowBtn').disabled=false;},4100);
+}
+
+function openLeaderboard(){
+  const top=new Array({n:'👑 سلطان حکم',w:520,g:'48,500'},{n:'🦁 شیر طلایی',w:340,g:'31,200'},{n:'🐺 گرگ شب',w:215,g:'19,800'},{n:`${myAvatar} شما`,w:myWins,g:myGems.toLocaleString()}).sort((a,b)=>b.w-a.w);
+  document.getElementById('leaderList').innerHTML=top.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:6px 8px;border-bottom:1px solid #444"><span>#${i+1} ${p.n}</span><span style="color:#ffd700">${p.w} 🏆 | ${p.g} 💎</span></div>`).join('');
+  document.getElementById('leaderModal').style.display='flex';
+}
+function inviteFriends(){
+  const url=window.location.href,msg=`👑 بیا با هم حکم ۱۳ برگ آنلاین و رایگان بازی کنیم:\n${url}`;
+  if(navigator.share)navigator.share({title:'حکم ۱۳ برگ VIP',text:msg,url:url}).catch(()=>{});else{navigator.clipboard.writeText(msg);alert('✅ لینک دعوت کپی شد!');}
+  if(!localStorage.getItem('hokm_inv_ok')){localStorage.setItem('hokm_inv_ok','1');changeGems(200);alert('🎁 ۲۰۰ الماس هدیه دعوت اضافه شد!');}
+}
+function sendTaunt(txt){
+  playWinPointSound();const tbl=document.getElementById('gameTable'),b=document.createElement('div');
+  b.className='taunt-bubble';b.innerText=`${myAvatar} شما: ${txt}`;tbl.appendChild(b);setTimeout(()=>b.remove(),1850);
+}
+
+const suits=new Array('♠️','♥️','♣️','♦️'),values=new Array('2','3','4','5','6','7','8','9','10','J','Q','K','A'),power={'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+const SUIT_CODE={'♠️':'S','♥️':'H','♦️':'D','♣️':'C'},SUIT_ORDER=new Array('♦️','♣️','♥️','♠️');
+function sortHand(arr){arr.sort((a,b)=>a.s===b.s?power[a.v]-power[b.v]:SUIT_ORDER.indexOf(a.s)-SUIT_ORDER.indexOf(b.s));return arr;}
+function generateDeck(){let d=new Array();for(let s of suits)for(let v of values)d.push({s,v});return d.sort(()=>Math.random()-.5);}
+function triggerShake(){let b=document.getElementById('mainBody');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
+
+function renderCard(c,cl,i,lb,ex,st,fan){
+  let s=c.s||'';
+  let isRed=(s.includes('♥')||s.includes('♦'));
+  let sym=s.includes('♠')?'\u2660':(s.includes('♥')?'\u2665':(s.includes('♦')?'\u2666':'\u2663'));
+  let col=isRed?'#ff2a4b':'#050507';
+  let glow=isRed
+    ?'0 0 8px rgba(255,42,75,.95),0 1px 2px #000'
+    :'-1px -1px 0 #ffd54f,1px -1px 0 #ffd54f,-1px 1px 0 #ffd54f,1px 1px 0 #ffd54f,0 0 8px rgba(255,213,79,.9)';
+  let tag=lb?`<span class="tag">${lb}</span>`:'';
+  let styleAttr=fan?`style="${fan}"`:st;
+
+  const p=(x,y,sz)=>`<span style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);font-size:${sz}px;color:${col};text-shadow:${glow};line-height:1;font-family:serif">${sym}</span>`;
+  let centerHTML='';
+  if(c.v==='A') centerHTML=p(50,50,32);
+  else if(c.v==='2') centerHTML=p(50,25,15)+p(50,75,15);
+  else if(c.v==='3') centerHTML=p(50,22,15)+p(50,50,15)+p(50,78,15);
+  else if(c.v==='4') centerHTML=p(34,25,14)+p(66,25,14)+p(34,75,14)+p(66,75,14);
+  else if(c.v==='5') centerHTML=p(34,25,14)+p(66,25,14)+p(50,50,14)+p(34,75,14)+p(66,75,14);
+  else if(c.v==='6') centerHTML=p(34,22,14)+p(66,22,14)+p(34,50,14)+p(66,50,14)+p(34,78,14)+p(66,78,14);
+  else if(c.v==='7') centerHTML=p(34,22,13)+p(66,22,13)+p(50,36,13)+p(34,50,13)+p(66,50,13)+p(34,78,13)+p(66,78,13);
+  else if(c.v==='8') centerHTML=p(34,22,12)+p(66,22,12)+p(50,36,12)+p(34,50,12)+p(66,50,12)+p(50,64,12)+p(34,78,12)+p(66,78,12);
+  else if(c.v==='9') centerHTML=p(34,20,12)+p(66,20,12)+p(34,40,12)+p(66,40,12)+p(50,50,12)+p(34,60,12)+p(66,60,12)+p(34,80,12)+p(66,80,12);
+  else if(c.v==='10') centerHTML=p(34,20,11)+p(66,20,11)+p(50,30,11)+p(34,40,11)+p(66,40,11)+p(34,60,11)+p(66,60,11)+p(50,70,11)+p(34,80,11)+p(66,80,11);
+  else{
+    let royal=c.v==='K'?'👑':(c.v==='Q'?'👸':'⚔️');
+    centerHTML=`<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${col};text-shadow:${glow}"><span style="font-size:22px">${royal}</span><span style="font-size:16px;font-family:serif">${sym}</span></div>`;
+  }
+
+  return `<div class="card ${ex}" ${styleAttr} ${cl?`onclick="playCard(${i})"`:''}>${tag}
+    <div style="position:absolute;top:3px;left:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold"><div style="font-size:13px">${c.v}</div><div style="font-size:12px;font-family:serif">${sym}</div></div>
+    <div style="position:absolute;inset:0;pointer-events:none">${centerHTML}</div>
+    <div style="position:absolute;bottom:3px;right:4px;line-height:1;text-align:center;color:${col};text-shadow:${glow};font-weight:bold;transform:rotate(180deg)"><div style="font-size:13px">${c.v}</div><div style="font-size:12px;font-family:serif">${sym}</div></div>
+  </div>`;
+}
+function renderFanHand(hand){
+  sortHand(hand);let t=hand.length;
+  return hand.map((c,i)=>{
+    let m=(t-1)/2,deg=(i-m)*2.8,y=Math.abs(i-m)*1.8;
+    return renderCard(c,true,i,'','','',`transform:rotate(${deg}deg) translateY(${y}px);z-index:${i+1}`);
+  }).join('');
+}
+function animateCardsFly(count,delayMs,onStep,onDone){
+  const tbl=document.getElementById('gameTable');
+  let deckBox=document.createElement('div');
+  deckBox.style.cssText='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:62px;height:92px;z-index:45;pointer-events:none';
+  deckBox.innerHTML='<div class="glass-back"><span style="font-size:22px">🦁</span><span style="font-size:8px;color:#ffd54f">ROYAL</span></div>';
+  tbl.appendChild(deckBox);
+  let i=0,iv=setInterval(()=>{
+    playCardSnap();
+    let fly=document.createElement('div');
+    fly.style.cssText='position:absolute;top:50%;left:50%;width:56px;height:84px;transform:translate(-50%,-50%);transition:all .3s ease-out;z-index:46;pointer-events:none';
+    fly.innerHTML='<div class="glass-back"><span style="font-size:18px">👑</span></div>';
+    tbl.appendChild(fly);
+    let toMe=(i%2===0);
+    requestAnimationFrame(()=>{fly.style.transform=`translate(${(Math.random()-.5)*50}px,${toMe?150:-180}px) rotate(${(Math.random()-.5)*30}deg) scale(.8)`;fly.style.opacity='0';});
+    setTimeout(()=>fly.remove(),320);
+    if(onStep)onStep(i);i++;
+    if(i>=count){clearInterval(iv);setTimeout(()=>{deckBox.remove();if(onDone)onDone();},340);}
+  },delayMs);
+}
+
+function showPointFlyPop(winMe){
+  playWinPointSound();
+  const tbl=document.getElementById('gameTable'),pop=document.createElement('div');
+  pop.style.cssText='position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);color:#ffd54f;font-size:20px;font-weight:bold;text-shadow:0 0 15px #000,0 0 25px #ffb300;z-index:65;transition:all .7s ease-out;pointer-events:none';
+  pop.innerText='+۱ پر ✨';tbl.appendChild(pop);
+  requestAnimationFrame(()=>{pop.style.top=winMe?'82%':'15%';pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(1.35)';});
+  setTimeout(()=>pop.remove(),750);
+}
+
+function renderCenterTable(tbl,hokm,mode,labels){
+  let arr=new Array();for(let s=0;s<mode;s++)if(tbl&&tbl[s])arr.push({seat:s,card:tbl[s],label:labels[s]});
+  if(arr.length>lastTableCount){let nw=arr[arr.length-1];if(nw&&nw.card.v==='A'){triggerShake();playAceGong();}}
+  lastTableCount=arr.length;let hasH=arr.some(i=>i.card.s===hokm),html='';
+  for(let i of arr){
+    let c=i.card,isA=c.v==='A',isH=c.s===hokm,isB=hasH&&!isH,ex=isA?' ace-boss':'',st='';
+    if(isH){ex+=' hokm-fire';st=`style="--fp:${power[c.v]}"`;}else if(isB)ex+=' burned-card';
+    let deg=i.seat%2===0?-8:8;
+    html+=renderCard(c,false,0,i.label,ex,st,`transform:rotate(${deg}deg)`);
+  }
+  document.getElementById('centerArea').innerHTML=html;
+  document.getElementById('tablePotBadge').innerHTML=`💎 بانک میز: ${isOffline?'رایگان (+100 💎 برای ۱۳ پر)':(currentBet*mode)+' 💎'}`;
+}
+
+function startOffline(){
+  isOffline=true;mySeat=0;maxPlayers=2;lastTableCount=0;
+  let deck=generateDeck(),fullHands=new Array(deck.slice(0,13),deck.slice(13,26));
+  document.getElementById('lobby').style.display='none';
+  document.getElementById('sideSeats').style.display='none';
+  document.getElementById('gameTable').style.display='flex';
+  document.getElementById('roomDisplay').innerText='آفلاین (۱۳ پر کامل)';
+  document.getElementById('hokmDisplay').innerText='تعیین حاکم';
+  document.getElementById('myCrown').style.display='none';
+  document.getElementById('topCrown').style.display='none';
+  document.getElementById('playerHand').innerHTML='';
+
+  let dd=generateDeck(),cMe=dd[0],cBot=dd[1];if(power[cMe.v]===power[cBot.v])cMe=dd[2];
+  let hakem=power[cMe.v]>power[cBot.v]?0:1;
+  document.getElementById('turnInfo').innerText='🎲 قرعه‌کشی حاکم: بالاترین ورق حاکم می‌شود...';
+  playCardSnap();renderCenterTable({0:cMe,1:cBot},'',2,new Array('ورق شما','ورق ربات'));
+
+  setTimeout(()=>{
+    if(hakem===0){document.getElementById('myCrown').style.display='block';document.getElementById('turnInfo').innerText='👑 ورق شما بالاتر بود! شما حاکم شدید...';}
+    else{document.getElementById('topCrown').style.display='block';document.getElementById('turnInfo').innerText='🤖 ورق ربات بالاتر بود! ربات حاکم شد...';}
+    setTimeout(()=>{
+      document.getElementById('centerArea').innerHTML='';
+      offState={hokm:'',turn:hakem,leadSeat:hakem,hakem:hakem,fullHands:fullHands,hands:new Array(new Array(),new Array()),table:{},tricks:new Array(0,0)};
+      animateCardsFly(10,130,(st)=>{
+        let w=st%2;if(offState.hands[w].length<5){offState.hands[w].push(fullHands[w][offState.hands[w].length]);if(w===0)document.getElementById('playerHand').innerHTML=renderFanHand(offState.hands[0]);}
+      },()=>{
+        if(hakem===0){document.getElementById('hokmBox').style.display='block';document.getElementById('turnInfo').innerText='👑 از روی ۵ برگ اول، حکم را انتخاب کنید!';}
+        else{
+          document.getElementById('turnInfo').innerText='🤖 حاکم (ربات) در حال انتخاب حکم...';
+          setTimeout(()=>{let cnt={};offState.hands[1].forEach(c=>cnt[c.s]=(cnt[c.s]||0)+1);setHokm(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||'♠️');},1000);
+        }
+      });
+    },1400);
+  },1500);
+}
+
+function renderOffline(){
+  document.getElementById('hokmDisplay').innerText=offState.hokm||'نامشخص';
+  document.getElementById('myTricks').innerText=`${offState.tricks[0]}/13 پر (${offState.tricks[0]*2} ورق)`;
+  document.getElementById('oppTricks').innerText=`${offState.tricks[1]}/13 پر (${offState.tricks[1]*2} ورق)`;
+  renderCenterTable(offState.table,offState.hokm,2,new Array('شما','ربات'));
+  document.getElementById('playerHand').innerHTML=renderFanHand(offState.hands[0]);
+}
+
+function finishOfflineMatch(){
+  if(offState.tricks[0]===13){
+    changeGems(100);recordWin(2);
+    alert('🔥👑 شاهکار ۱۳ پر کامل (کوت)! شما همه ۱۳ پر را بردید و +۱۰۰ الماس هدیه + ۲ امتیاز گرفتید!');
+  }else if(offState.tricks[0]>offState.tricks[1]){
+    recordWin(1);alert(`🎉 بازی تمام شد! شما با ${offState.tricks[0]} پر برنده شدید!`);
+  }else{
+    alert(`حریف با ${offState.tricks[1]} پر برنده شد!`);
+  }
+  location.reload();
+}
+
+function botTurn(){
+  if(!isOffline||offState.turn!==1)return;let bh=offState.hands[1],lc=offState.table[0],pi=0;
+  if(lc){let sm=bh.findIndex(c=>c.s===lc.s);if(sm!==-1)pi=sm;else{let hk=bh.findIndex(c=>c.s===offState.hokm);if(hk!==-1)pi=hk;}}
+  playCardSnap();offState.table[1]=bh.splice(pi,1)[0];renderOffline();
+  if(offState.table[0]&&offState.table[1]){
+    let win=decideWinner(offState.table,offState.table[offState.leadSeat].s,offState.hokm,2);
+    offState.tricks[win]+=1;offState.turn=-1;showPointFlyPop(win===0);
+    setTimeout(()=>{
+      offState.table={};offState.turn=win;offState.leadSeat=win;lastTableCount=0;renderOffline();
+      if(offState.tricks[0]+offState.tricks[1]>=13){finishOfflineMatch();return;}
+      document.getElementById('turnInfo').innerText=win===0?'🟢 نوبت شماست!':'🤖 نوبت ربات...';
+      if(win===1)setTimeout(botTurn,850);
+    },1100);
