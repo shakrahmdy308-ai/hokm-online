@@ -1065,9 +1065,14 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <style>
-  html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
+  html, body { height: 100dvh; margin: 0; padding: 0; overflow: hidden !important; touch-action: manipulation; }
+  #lobby { height: 100dvh; max-height: 100dvh; overflow: hidden !important; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 12px !important; box-sizing: border-box; }
+  #lobby button, #lobby input { padding-top: 8px !important; padding-bottom: 8px !important; margin-top: 4px !important; margin-bottom: 4px !important; }
+  #lobby iframe { max-height: 55px !important; }
 </style>
 <script>
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
   if (!navigator.onLine) {
     document.querySelectorAll('iframe').forEach(el => el.style.display = 'none');
   }
