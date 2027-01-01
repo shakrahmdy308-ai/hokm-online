@@ -1208,3 +1208,12 @@ syncGame = async function(){
     ctx.fillStyle = '#2b1908';
     ctx.fillRect(lx + 34, baseY - 20, pW - 68, H - baseY + 20);
     dome(W/2, baseY - 20, pW * 0.24, 105);
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+  <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+</script>
