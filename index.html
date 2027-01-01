@@ -1012,3 +1012,199 @@ syncGame = async function(){
      if(rec.type==='characterData') processText(rec.target);
      for(const node of rec.addedNodes||[]) if(node.nodeType===Node.TEXT_NODE) processText(node); else if(node.nodeType===Node.ELEMENT_NODE) scan(node);
   }
+   });
+ window.addEventListener('DOMContentLoaded',()=>{
+   let saved='fa';try{saved=localStorage.getItem('hokm-language')||'fa';}catch(e){}
+   setGameLanguage(saved);
+   observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ });
+})();
+</script>
+
+</body>
+</html>
+<script>
+(function royalPalaceScene(){
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  let W, H, particles = [], t = 0;
+
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const syms = ['♠','♥','♦','♣','✨'];
+  for(let i=0;i<32;i++){
+    particles.push({
+      x: Math.random()*W, y: Math.random()*H,
+      vy: -0.25 - Math.random()*0.45,
+      s: 10 + Math.random()*9,
+      sym: syms[i % syms.length],
+      a: 0.15 + Math.random()*0.3
+    });
+  }
+
+  function drawColumn(x, w){
+    let g = ctx.createLinearGradient(x, 0, x+w, 0);
+    g.addColorStop(0, '#2b1b0a');
+    g.addColorStop(0.3, '#ffd54f');
+    g.addColorStop(0.55, '#8d5b18');
+    g.addColorStop(1, '#1a0f05');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 45, w, H-45);
+
+    // سرستون و پایه طلایی قصر
+    ctx.fillStyle = '#ffb300';
+    ctx.fillRect(x-5, 45, w+10, 14);
+    ctx.fillRect(x-5, H-24, w+10, 24);
+
+    // مشعل زنده روی ستون
+    let fx = x + w/2, fy = H * 0.28;
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(fx-4, fy, 8, 22);
+    let fl = Math.sin(t*0.18 + x)*3;
+    let fg = ctx.createRadialGradient(fx, fy-8, 2, fx, fy-8, 24+fl);
+    fg.addColorStop(0, '#ffffff');
+    fg.addColorStop(0.3, '#ffd54f');
+    fg.addColorStop(0.7, 'rgba(255,111,0,0.45)');
+    fg.addColorStop(1, 'rgba(255,111,0,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.arc(fx, fy-8, 24+fl, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawTopCrown(cx, cy){
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.shadowColor = '#ffd54f';
+    ctx.shadowBlur = 22;
+    let grad = ctx.createLinearGradient(-44, -30, 44, 18);
+    grad.addColorStop(0, '#fff59d');
+    grad.addColorStop(0.4, '#ffb300');
+    grad.addColorStop(1, '#e65100');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = '#fff8e1';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-40, 14); ctx.lineTo(-48, -16); ctx.lineTo(-22, 2);
+    ctx.lineTo(0, -28); ctx.lineTo(22, 2); ctx.lineTo(48, -16);
+    ctx.lineTo(40, 14); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(-40, 14, 80, 7);
+    ctx.fillStyle = '#ff1744';
+    ctx.beginPath(); ctx.arc(0, 3, 4.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath(); ctx.arc(-20, 6, 3, 0, Math.PI*2); ctx.arc(20, 6, 3, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function loop(){
+    t++;
+    ctx.clearRect(0, 0, W, H);
+    const lb = document.getElementById('lobby');
+    if(!lb || lb.style.display === 'none'){
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    // پرتوهای نور طلایی از سقف قصر
+    ctx.save();
+    let rays = ctx.createRadialGradient(W/2, 40, 10, W/2, H*0.45, W*0.75);
+    rays.addColorStop(0, 'rgba(255, 213, 79, 0.22)');
+    rays.addColorStop(0.6, 'rgba(255, 160, 0, 0.06)');
+    rays.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = rays;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    // طاق طلایی قصر در بالا
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 213, 79, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(W/2, 135, W*0.46, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // ستون‌های طلایی و مشعل‌های زنده قصر در دو طرف صفحه
+    drawColumn(6, 22);
+    drawColumn(W - 28, 22);
+
+    // ذرات و ورق‌های طلایی معلق در هوا
+    for(let p of particles){
+      p.y += p.vy;
+      if(p.y < 40){ p.y = H; p.x = Math.random()*W; }
+      ctx.fillStyle = `rgba(255, 215, 0, ${p.a})`;
+      ctx.font = `${p.s}px serif`;
+      ctx.fillText(p.sym, p.x, p.y);
+    }
+
+    // تاج سلطنتی جواهرنشان درست بالای قاب لابی
+    const r = lb.getBoundingClientRect();
+    if(r.top > 55){
+      drawTopCrown(r.left + r.width/2, r.top - 10);
+    }
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+<script>
+(function drawFullPalaceBg(){
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  let W, H;
+
+  function rsz(){ W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+  window.addEventListener('resize', rsz); rsz();
+
+  function dome(cx, cy, r, h){
+    let g = ctx.createLinearGradient(cx-r, cy-h, cx+r, cy);
+    g.addColorStop(0, '#fff59d'); g.addColorStop(0.5, '#ffb300'); g.addColorStop(1, '#5d3a08');
+    ctx.fillStyle = g; ctx.strokeStyle = '#ffe082'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(cx-r, cy);
+    ctx.quadraticCurveTo(cx-r*1.12, cy-h*0.55, cx, cy-h);
+    ctx.quadraticCurveTo(cx+r*1.12, cy-h*0.55, cx+r, cy);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd54f'; ctx.fillRect(cx-1.5, cy-h-18, 3, 18);
+    ctx.beginPath(); ctx.arc(cx, cy-h-20, 4, 0, Math.PI*2); ctx.fill();
+  }
+
+  function tower(x, y, w, h){
+    let g = ctx.createLinearGradient(x, y, x+w, y);
+    g.addColorStop(0, '#2c1b0a'); g.addColorStop(0.45, '#9c6615'); g.addColorStop(1, '#1a0f05');
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    dome(x+w/2, y, w*0.64, w*0.95);
+    ctx.fillStyle = 'rgba(255,230,130,0.85)';
+    ctx.beginPath(); ctx.arc(x+w/2, y+h*0.32, w*0.18, Math.PI, 0);
+    ctx.lineTo(x+w*0.68, y+h*0.52); ctx.lineTo(x+w*0.32, y+h*0.52); ctx.closePath(); ctx.fill();
+  }
+
+  function render(){
+    ctx.clearRect(0, 0, W, H);
+    const lb = document.getElementById('lobby');
+    if(!lb || lb.style.display === 'none'){ requestAnimationFrame(render); return; }
+
+    let baseY = H * 0.36;
+    let pW = Math.min(W * 0.94, 480);
+    let lx = (W - pW) / 2;
+
+    // مناره‌ها و برج‌های قصر
+    tower(lx + 10, baseY - 25, 28, H - baseY + 25);
+    tower(lx + pW - 38, baseY - 25, 28, H - baseY + 25);
+    tower(lx + pW*0.18, baseY - 50, 38, H - baseY + 50);
+    tower(lx + pW*0.82 - 38, baseY - 50, 38, H - baseY + 50);
+
+    // بدنه و گنبد مرکزی عظیم قصر
+    ctx.fillStyle = '#2b1908';
+    ctx.fillRect(lx + 34, baseY - 20, pW - 68, H - baseY + 20);
+    dome(W/2, baseY - 20, pW * 0.24, 105);
